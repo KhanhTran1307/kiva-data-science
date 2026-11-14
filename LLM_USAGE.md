@@ -1,10 +1,10 @@
-# LLM Usage Log
+# Nhật ký sử dụng LLM
 
-| Date | Member | Tool | What I asked | How I used / changed the answer |
+| Ngày | Thành viên | Công cụ | Đã hỏi gì | Đã dùng / sửa câu trả lời thế nào |
 |---|---|---|---|---|
-| 30/10/2026 | Trần Nguyễn Quốc Khánh | Claude | Summarise the project spec and the teacher's recorded instructions; step-by-step guidance on my phase-1 tasks | Used as a checklist for my tasks; cross-checked against the PDF spec |
-| 30/10/2026 | Trần Nguyễn Quốc Khánh | Claude | Suggest sources of dataset information (Kaggle metadata, Kiva blog posts) and compute preliminary descriptive figures from the CSV files | I opened every source myself to verify the license, publisher, publication date and loan process, and re-ran my own pandas code to check the row counts, date range and number of countries before using them in section 3.1 |
-| 30/10/2026 | Trần Nguyễn Quốc Khánh | Claude | Write section 3.1 in English based on the biases and motivations I selected | Read and checked every sentence; team reviewed the Motivation part |
-| 30/10/2026 | Trần Nguyễn Quốc Khánh | Claude | Help set up the repo, Miniconda, conda environment and Jupyter kernel on Windows | Followed the steps; fixed path-with-spaces issues |
+| 30/10/2026 | Trần Nguyễn Quốc Khánh | Claude | Gợi ý nguồn thông tin về dataset (metadata trên Kaggle, các bài blog của Kiva) và tính vài số liệu mô tả sơ bộ từ các file CSV | Tự mở từng nguồn để kiểm tra license, đơn vị công bố, ngày công bố và quy trình cho vay, và tự chạy lại code pandas để kiểm tra số dòng, khoảng thời gian và số quốc gia trước khi dùng trong mục 3.1 |
 | 05/11/2026 | Cáp Hửu Duy | Claude | Các lỗi khi ghép nối dữ liệu phân cấp nhiều bảng và cách kiểm tra tính nhất quán chuỗi cho cột phân loại | Tham khảo khái niệm; viết code pandas để đếm và kiểm tra bản số của cặp khóa trên tập dữ liệu thực, phát hiện trùng dòng và soạn phần cảnh báo cấu trúc, kế hoạch tiền xử lý |
+| 06/11/2026 | Trần Nguyễn Quốc Khánh | Claude | Kiểm tra phần markdown mục 1 (ý nghĩa một dòng, data dictionary, các quyết định) trong `explore_A.ipynb` so với dữ liệu | Claude chỉ ra các bước kiểm tra còn thiếu và các câu chưa chính xác (LocationName, encoding trong `mpi_region`, thiếu ISO); đã bổ sung code kiểm tra, Claude sửa cách diễn đạt, sau đó chạy lại notebook để xác nhận output |
+| 07/11/2026 | Trần Nguyễn Quốc Khánh | Claude | Vì sao kernel chết khi vẽ biểu đồ matplotlib | Claude xác định nguyên nhân là threading layer Intel OpenMP của MKL trong env `kiva`; đặt `MKL_THREADING_LAYER=SEQUENTIAL` thì vẽ được |
+| 07/11/2026 | Trần Nguyễn Quốc Khánh | Claude | Hướng dẫn cách xác định join key giữa file A và các file khác (`loan_theme_ids.csv`, `kiva_loans.csv`, `kiva_mpi_region_locations.csv`) | Claude chỉ ra key cho từng phép nối và các điểm cần kiểm tra (`Partner ID` bị đọc thành float, lỗi encoding làm nối hụt, một theme trải nhiều vùng làm nhân bản dòng); dùng làm cơ sở cho mục 6 trong `explore_A.ipynb` |
 | 10/11/2026 | Nguyễn Đức Anh Khôi | Antigravity (Gemini 3.8 Flash) | So sánh cách hai thành viên còn lại trình bày notebook, từ bố cục các mục đến cách đặt câu hỏi và viết nhận xét sau mỗi bảng, biểu đồ | Tham khảo các điểm chung và tự chọn cách tổ chức, diễn giải kết quả trong notebook cá nhân để thống nhất với cách trình bày của nhóm |
