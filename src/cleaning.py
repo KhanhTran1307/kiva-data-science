@@ -154,3 +154,49 @@ def clean_themes_region(df, rare_min_count=10):
     print(f"  mpi_region chỉ là mã ISO: {out['mpi_is_iso_only'].sum():,} dòng")
     print(f"  tên partner/vùng lỗi encoding: {out['name_encoding_error'].sum():,} dòng")
     return out
+
+
+def clean_theme_ids(df: pd.DataFrame) -> pd.DataFrame:
+    """Tích hợp theo kế hoạch của Duy: chuẩn hóa khóa, giữ chủ đề thiếu.
+
+    Bản trên branch clean_loans; cần đối chiếu với nhánh merge_data của Duy.
+    """
+    required = {"id", "Partner ID", "Loan Theme ID", "Loan Theme Type"}
+    if not required.issubset(df.columns):
+        raise ValueError(f"clean_theme_ids: thiếu cột {sorted(required - set(df.columns))}")
+    out = df.copy()
+    for col in ("id", "Partner ID"):
+        out[col] = pd.to_numeric(out[col], errors="raise").astype("Int64")
+    if out.id.isna().any() or not out.id.is_unique:
+        raise ValueError("clean_theme_ids: id phải duy nhất và không thiếu")
+    for col in ("Loan Theme ID", "Loan Theme Type"):
+        out[col] = out[col].astype("string").str.strip().replace("", pd.NA)
+    _report("clean_theme_ids", df, out)
+    print(f"  thiếu Loan Theme ID: {out['Loan Theme ID'].isna().sum():,}")
+    return out
+
+
+def clean_mpi(df: pd.DataFrame) -> pd.DataFrame:
+    """Giữ MPI cấp vùng, bỏ dòng trống/cấp quốc gia; không nội suy MPI.
+
+    Bản tích hợp theo kế hoạch của Duy, cần đối chiếu với nhánh merge_data.
+    """
+    required = {"LocationName", "MPI", "lat", "lon"}
+    if not required.issubset(df.columns):
+        raise ValueError(f"clean_mpi: thiếu cột {sorted(required - set(df.columns))}")
+    out = df.copy()
+    out["LocationName"] = fix_mpi_region_names(
+        out["LocationName"].astype("string").str.strip().replace("", pd.NA)
+    )
+    out["MPI"] = pd.to_numeric(out["MPI"], errors="raise")
+    out = out.dropna(subset=["LocationName", "MPI"]).copy()
+    if not out["LocationName"].is_unique:
+        raise ValueError("clean_mpi: LocationName trùng sau chuẩn hóa; không thể nối many_to_one")
+    if not out["MPI"].between(0, 1).all():
+        raise ValueError("clean_mpi: MPI phải thuộc [0, 1]")
+    for col, limit in (("lat", 90), ("lon", 180)):
+        values = pd.to_numeric(out[col], errors="coerce")
+        out[col] = values.where(values.between(-limit, limit))
+    out = out.drop(columns="geo", errors="ignore")
+    _report("clean_mpi", df, out)
+    return out
