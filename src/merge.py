@@ -1,17 +1,16 @@
 ﻿"""Pipeline ghép nối và làm sạch dữ liệu Kiva cấp khoản vay và cấp vùng.
 
-Quy ước dữ liệu downstream:
+Quy ước dữ liệu:
 - 'partner_id': Mã đối tác từ bảng giao dịch khoản vay gốc (kiva_loans.csv).
-  Đây là giả định nghiệp vụ được nhóm thống nhất chọn làm định danh đối tác chính thức
-  cho các phép nhóm (groupby) và làm khóa nối địa bàn vì phản ánh nhất quán quốc gia sở tại.
+  Đây là giả định được chọn làm định danh đối tác chính thức
+  cho các phép nhóm và làm khóa nối địa bàn vì phản ánh nhất quán quốc gia sở tại.
 - 'theme_partner_id': Mã đối tác từ bảng phụ trợ loan_theme_ids.csv.
   Được giữ lại nguyên vẹn để phục vụ kiểm toán đối soát và kiểm tra độ nhạy độc lập khi
   có sự lệch mã giữa 2 nguồn dữ liệu. Cả 2 mã này đều không khớp bộ ba với bảng vùng nên
   không ảnh hưởng đến chỉ số MPI được gán.
-- 'rural_pct': Tỷ lệ dân cư nông thôn cấp địa bàn. Cột này có giá trị khuyết trong dữ liệu gốc
-  (khuyết ở cả bảng vùng sạch và bảng khoản vay đã ghép; gồm các dòng không khớp bộ ba địa bàn
-  và các dòng khớp địa bàn nhưng thiếu rural_pct từ nguồn). Các phân tích downstream (như Câu hỏi 2)
-  cần có phương án xử lý missing rõ ràng.
+- 'rural_pct': Tỷ lệ dân cư nông thôn cấp địa bàn. Cột này có giá trị khuyết trong dữ liệu gốc,
+  khuyết ở cả bảng vùng sạch và bảng khoản vay đã ghép; gồm các dòng không khớp bộ ba địa bàn
+  và các dòng khớp địa bàn nhưng thiếu rural_pct từ nguồn. 
 """
 
 from pathlib import Path
@@ -39,7 +38,7 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     df = pd.read_csv(mpi_path)
     n_before = len(df)
 
-    # 1. Lọc bản ghi tọa độ giả định không có quốc gia (regex linh hoạt khoảng trắng/số thập phân và kiểm tra miền số)
+    # 1. Lọc bản ghi tọa độ giả định không có quốc gia, regex linh hoạt khoảng trắng/số thập phân và kiểm tra miền số
     pattern_dummy_geo = r'^\s*\(\s*1000(?:\.0+)?\s*,\s*1000(?:\.0+)?\s*\)\s*$'
     geo_dummy = df['geo'].astype(str).str.contains(pattern_dummy_geo, regex=True, na=False)
     lat_dummy = (df['lat'].abs() > 90.0) | (df['lon'].abs() > 180.0)
@@ -60,7 +59,7 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     df_clean['region'] = df_clean['region'].replace({'Sðo Paulo': 'São Paulo'})
     df_clean = df_clean.drop(columns=['geo'], errors='ignore')
 
-    # 4. Chuẩn hóa an toàn tọa độ ngoài miền địa lý về NaN (ngăn rò rỉ tọa độ sai vào bảng kết quả)
+    # 4. Chuẩn hóa an toàn tọa độ ngoài miền địa lý về NaN, ngăn rò rỉ tọa độ sai vào bảng kết quả
     invalid_coords = (
         (df_clean['lat'].notna() & ~df_clean['lat'].between(-90.0, 90.0)) |
         (df_clean['lon'].notna() & ~df_clean['lon'].between(-180.0, 180.0))
@@ -146,7 +145,7 @@ def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFram
     print(f"  Khớp MPI cấp vùng: {n_th_matched_mpi:,} ({n_th_matched_mpi / n_th_after * 100:.2f}%)")
     print(f"  Chưa khớp MPI: {n_th_unmatched:,} ({n_th_unmatched / n_th_after * 100:.2f}%) (gồm {unmatched_breakdown})")
 
-    # 3. Tạo và xuất bảng dữ liệu cấp vùng sạch (phục vụ phân tích chuyên sâu cấp vùng)
+    # 3. Tạo và xuất bảng dữ liệu cấp vùng sạch
     df_regional = themes_mpi[themes_mpi['MPI'].notna()].copy()
     # Chặn an toàn chia cho 0 khi tính quy mô vốn bình quân
     df_regional['amount_per_loan'] = df_regional['amount'] / df_regional['number'].replace({0: float('nan')})
@@ -198,7 +197,7 @@ def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFram
 
     print(f"[kiva_loans] ghi nhận {n_diff_total:,} khoản vay lệch partner_id giữa 2 bảng nguồn "
           f"({n_diff_val:,} dòng khác mã, {n_diff_null:,} dòng chỉ một bên có mã):")
-    print("  -> Giả định nghiệp vụ: chọn 'partner_id' (từ kiva_loans) làm định danh đối tác chính thức")
+    print("  -> Giả định: chọn 'partner_id' (từ kiva_loans) làm định danh đối tác chính thức")
     print("     vì nhất quán với quốc gia sở tại; 'theme_partner_id' được lưu để đối soát độc lập.")
 
     # 5. Kiểm tra tính duy nhất của bộ ba khóa trong bảng vùng tra cứu
