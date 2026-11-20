@@ -28,18 +28,22 @@ def fix_mpi_region_names(s):
     return s.replace(MPI_REGION_FIXES)
 
 
-def clean_themes_region(df, rare_min_count=10):
+def clean_themes_region(df):
     """Làm sạch loan_themes_by_region.csv.
 
-    Các bước (lý do xem mục 1.3, 3.2, 4.2 và 7.3 trong explore_A.ipynb):
+    Các bước (lý do xem mục 1.3, 4.2 và 7.3 trong explore_A.ipynb):
     1. Bỏ các cột thừa hoặc trùng thông tin.
     2. Chuyển forkiva từ Yes/No sang bool.
     3. Sửa khóa mpi_region bị lỗi encoding; đánh dấu tên partner/vùng bị lỗi.
     4. Đánh dấu dòng có mpi_region chỉ là mã ISO quốc gia (không có MPI cấp vùng).
     5. Thêm amount_per_loan = amount / number.
-    6. Gộp các Loan Theme Type có ít hơn rare_min_count dòng thành "Other".
 
     Không bước nào bỏ dòng, nên số dòng giữ nguyên.
+
+    Loan Theme Type được giữ nguyên nhãn gốc. Việc gộp nhóm hiếm phụ thuộc vào
+    tần suất, nên phải làm trong Pipeline của câu ML và chỉ học trên tập train
+    (ví dụ OneHotEncoder(min_frequency=10, handle_unknown="infrequent_if_exist")),
+    nếu làm ở đây thì thông tin của tập test sẽ lọt vào bước tiền xử lý.
     """
     out = df.copy()
 
@@ -64,15 +68,7 @@ def clean_themes_region(df, rare_min_count=10):
     # 5. Số tiền mỗi khoản vay (number > 0 ở mọi dòng, đã kiểm tra ở mục 2.6)
     out["amount_per_loan"] = out["amount"] / out["number"]
 
-    # 6. Gộp Loan Theme Type hiếm
-    counts = out["Loan Theme Type"].value_counts()
-    rare = counts[counts < rare_min_count].index
-    out["Loan Theme Type"] = out["Loan Theme Type"].where(
-        ~out["Loan Theme Type"].isin(rare), "Other"
-    )
-
     _report("clean_themes_region", df, out)
-    print(f"  gộp {len(rare)} Loan Theme Type hiếm (< {rare_min_count} dòng) thành 'Other'")
     print(f"  mpi_region chỉ là mã ISO: {out['mpi_is_iso_only'].sum():,} dòng")
     print(f"  tên partner/vùng lỗi encoding: {out['name_encoding_error'].sum():,} dòng")
     return out
