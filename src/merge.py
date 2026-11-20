@@ -1,37 +1,71 @@
-﻿"""Pipeline ghép nối và làm sạch dữ liệu Kiva."""
+﻿"""Pipeline ghép nối và làm sạch dữ liệu Kiva cấp khoản vay và cấp vùng.
+
+Quy ước dữ liệu downstream:
+- 'partner_id': Mã đối tác từ bảng giao dịch khoản vay gốc (kiva_loans.csv).
+  Đây là giả định nghiệp vụ được nhóm thống nhất chọn làm định danh đối tác chính thức
+  cho các phép nhóm (groupby) và làm khóa nối địa bàn vì phản ánh nhất quán quốc gia sở tại.
+- 'theme_partner_id': Mã đối tác từ bảng phụ trợ loan_theme_ids.csv.
+  Được giữ lại nguyên vẹn để phục vụ kiểm toán đối soát và kiểm tra độ nhạy độc lập khi
+  có sự lệch mã giữa 2 nguồn dữ liệu. Cả 2 mã này đều không khớp bộ ba với bảng vùng nên
+  không ảnh hưởng đến chỉ số MPI được gán.
+- 'rural_pct': Tỷ lệ dân cư nông thôn cấp địa bàn. Cột này có giá trị khuyết trong dữ liệu gốc,
+  các phân tích downstream (như Câu hỏi 2) cần có phương án xử lý missing rõ ràng.
+"""
 
 from pathlib import Path
 import pandas as pd
 
 
-def clean_mpi(mpi_path: Path) -> pd.DataFrame:
-    """Lọc tọa độ giả, bản ghi thiếu và chuẩn hóa tên vùng trong bảng MPI."""
+def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
+    """Làm sạch bảng MPI và chuẩn hóa thông tin vị trí vùng nghèo đa chiều.
+
+    Quy tắc xử lý:
+    - Loại bỏ các bản ghi mang tọa độ giả định '(1000.0, 1000.0)' và khuyết thông tin quốc gia.
+    - Loại bỏ các bản ghi cấp quốc gia khuyết LocationName hoặc MPI.
+    - Chuẩn hóa các chuỗi lỗi mã hóa ký tự Latin-1 và loại bỏ cột chuỗi geo.
+    - Giữ lại các bản ghi có MPI và tên vùng hợp lệ nhưng thiếu tọa độ số thực (lat/lon là NaN)
+      khi require_coords=False nhằm bảo toàn tối đa số vùng phục vụ ghép nối dữ liệu bảng.
+
+    Tham số:
+        mpi_path: Đường dẫn tới file kiva_mpi_region_locations.csv.
+        require_coords: Nếu True, loại bỏ các vùng thiếu tọa độ để phục vụ trực quan hóa bản đồ
+            (GIS). Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối dữ liệu.
+    """
     df = pd.read_csv(mpi_path)
     n_before = len(df)
 
-    # Lọc tọa độ giả (1000.0, 1000.0) và thiếu quốc gia
-    mask_dummy = (df['lat'] == 1000.0) | (df['lon'] == 1000.0) | df['country'].isna()
-    df = df[~mask_dummy]
-    n_no_dummy = len(df)
+    # 1. Lọc bản ghi tọa độ giả định không có quốc gia
+    mask_dummy = (df['geo'] == '(1000.0, 1000.0)') & df['country'].isna()
+    df_no_dummy = df[~mask_dummy].copy()
+    n_no_dummy = len(df_no_dummy)
     print(f"[clean_mpi] lọc tọa độ giả: trước {n_before:,} | sau {n_no_dummy:,} | bỏ {n_before - n_no_dummy:,}")
 
-    # Lọc bản ghi thiếu LocationName hoặc thiếu MPI
-    df = df[df['LocationName'].notna() & df['MPI'].notna()].copy()
-    n_clean = len(df)
+    # 2. Lọc bản ghi cấp quốc gia thiếu LocationName hoặc thiếu MPI
+    mask_valid = df_no_dummy['LocationName'].notna() & df_no_dummy['MPI'].notna()
+    df_clean = df_no_dummy[mask_valid].copy()
+    n_clean = len(df_clean)
     print(f"[clean_mpi] lọc thiếu LocationName/MPI: trước {n_no_dummy:,} | sau {n_clean:,} | bỏ {n_no_dummy - n_clean:,}")
 
-    # Chuẩn hóa tên vùng lỗi mã hóa Latin-1
-    df['LocationName'] = df['LocationName'].replace({'Sðo Paulo, Brazil': 'São Paulo, Brazil'})
-    df['region'] = df['region'].replace({'Sðo Paulo': 'São Paulo'})
-    df = df.drop(columns=['geo'], errors='ignore')
+    # 3. Chuẩn hóa tên vùng lỗi mã hóa ký tự Latin-1 và bỏ cột chuỗi geo
+    df_clean['LocationName'] = df_clean['LocationName'].replace({'Sðo Paulo, Brazil': 'São Paulo, Brazil'})
+    df_clean['region'] = df_clean['region'].replace({'Sðo Paulo': 'São Paulo'})
+    df_clean = df_clean.drop(columns=['geo'], errors='ignore')
 
-    n_unique = df['LocationName'].nunique()
-    print(f"[clean_mpi] khóa LocationName: {n_unique:,} unique / {len(df):,} total — {'1-1' if n_unique == len(df) else 'CÓ TRÙNG'}")
-    return df
+    n_with_coords = (df_clean['lat'].notna() & df_clean['lon'].notna()).sum()
+    n_no_coords = len(df_clean) - n_with_coords
+    print(f"[clean_mpi] kiểm tra tọa độ: {n_with_coords:,} vùng đủ lat/lon | {n_no_coords:,} vùng thiếu tọa độ (chỉ có MPI dạng bảng)")
+
+    if require_coords:
+        df_clean = df_clean[df_clean['lat'].notna() & df_clean['lon'].notna()].copy()
+        print(f"[clean_mpi] lọc bắt buộc tọa độ (GIS): trước {n_clean:,} | sau {len(df_clean):,} | bỏ {n_no_coords:,}")
+
+    n_unique = df_clean['LocationName'].nunique()
+    print(f"[clean_mpi] khóa LocationName: {n_unique:,} unique / {len(df_clean):,} total — {'1-1' if n_unique == len(df_clean) else 'CÓ TRÙNG'}")
+    return df_clean
 
 
 def clean_theme_ids(theme_ids_path: Path) -> pd.DataFrame:
-    """Chuẩn hóa kiểu dữ liệu và kiểm tra khóa bảng loan_theme_ids."""
+    """Chuẩn hóa kiểu dữ liệu và kiểm tra tính duy nhất của khóa bảng loan_theme_ids."""
     df = pd.read_csv(theme_ids_path)
     n_total = len(df)
 
@@ -45,65 +79,154 @@ def clean_theme_ids(theme_ids_path: Path) -> pd.DataFrame:
 
 
 def clean_loan_themes_by_region(themes_region_path: Path) -> pd.DataFrame:
-    """Chuẩn hóa tên vùng và kiểu dữ liệu bảng loan_themes_by_region."""
+    """Chuẩn hóa tên vùng, kiểu dữ liệu và cờ phân loại bảng loan_themes_by_region."""
     df = pd.read_csv(themes_region_path)
     df['mpi_region'] = df['mpi_region'].replace({'SÍ\x8do Paulo, Brazil': 'São Paulo, Brazil'})
     df['Partner ID'] = df['Partner ID'].astype('Int64')
     df['forkiva'] = df['forkiva'].map({'Yes': True, 'No': False})
+    df['region'] = df['region'].str.strip()
+
+    n_missing_rural = df['rural_pct'].isna().sum()
+    if n_missing_rural > 0:
+        print(f"[clean_loan_themes_by_region] ghi nhận {n_missing_rural:,} dòng ({n_missing_rural / len(df) * 100:.2f}%) khuyết rural_pct")
     return df
 
 
-def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> pd.DataFrame:
-    """Ghép nối 4 bảng dữ liệu Kiva và kiểm soát fan-out."""
-    mpi_clean = clean_mpi(raw_dir / 'kiva_mpi_region_locations.csv')
+def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Thực thi pipeline ghép nối toàn diện cho cấp vùng và cấp khoản vay Kiva."""
+    # 1. Làm sạch dữ liệu thành phần
+    mpi_clean = clean_mpi(raw_dir / 'kiva_mpi_region_locations.csv', require_coords=False)
     theme_ids_clean = clean_theme_ids(raw_dir / 'loan_theme_ids.csv')
     themes_region_clean = clean_loan_themes_by_region(raw_dir / 'loan_themes_by_region.csv')
 
+    # 2. Ghép loan_themes_by_region với MPI qua mpi_region
+    mpi_lookup = mpi_clean[['LocationName', 'MPI', 'world_region', 'lat', 'lon']].rename(
+        columns={'LocationName': 'mpi_region', 'lat': 'mpi_lat', 'lon': 'mpi_lon'}
+    )
+    n_th_before = len(themes_region_clean)
+    themes_mpi = themes_region_clean.merge(mpi_lookup, on='mpi_region', how='left', validate='many_to_one')
+    n_th_after = len(themes_mpi)
+    n_th_matched_mpi = themes_mpi['MPI'].notna().sum()
+    n_th_unmatched = n_th_after - n_th_matched_mpi
+
+    # Phân loại nhóm chưa khớp: đối chiếu trực tiếp với cột mã ISO chính thức của dữ liệu
+    unmatched_sub = themes_mpi[themes_mpi['MPI'].isna()]
+    n_missing_mpi_region = unmatched_sub['mpi_region'].isna().sum()
+    mask_iso = unmatched_sub['mpi_region'].notna() & (unmatched_sub['mpi_region'] == unmatched_sub['ISO'])
+    n_iso_rows = mask_iso.sum()
+    n_iso_codes = unmatched_sub.loc[mask_iso, 'mpi_region'].nunique()
+    n_other_unmatched = len(unmatched_sub) - n_iso_rows - n_missing_mpi_region
+
+    unmatched_breakdown = f"{n_iso_rows:,} dòng mang mã ISO quốc gia ({n_iso_codes} mã), {n_missing_mpi_region:,} dòng khuyết mpi_region"
+    if n_other_unmatched > 0:
+        unmatched_breakdown += f", {n_other_unmatched:,} dòng khác"
+
+    print(f"Nối loan_themes_by_region với MPI: trước {n_th_before:,} | sau {n_th_after:,} | bỏ 0 | chênh lệch {n_th_after - n_th_before:,}")
+    print(f"  Khớp MPI cấp vùng: {n_th_matched_mpi:,} ({n_th_matched_mpi / n_th_after * 100:.2f}%)")
+    print(f"  Chưa khớp MPI: {n_th_unmatched:,} ({n_th_unmatched / n_th_after * 100:.2f}%) (gồm {unmatched_breakdown})")
+
+    # 3. Tạo và xuất bảng dữ liệu cấp vùng sạch (phục vụ phân tích chuyên sâu cấp vùng)
+    df_regional = themes_mpi[themes_mpi['MPI'].notna()].copy()
+    # Chặn an toàn chia cho 0 khi tính quy mô vốn bình quân
+    df_regional['amount_per_loan'] = df_regional['amount'] / df_regional['number'].replace({0: float('nan')})
+    df_regional['is_mpi_regional'] = True
+    if 'geo' in df_regional.columns:
+        df_regional = df_regional.drop(columns=['geo'])
+    n_regional = len(df_regional)
+    print(f"Lọc bảng vùng sạch: trước {n_th_after:,} | sau {n_regional:,} | bỏ {n_th_after - n_regional:,} (loại bỏ các dòng chưa khớp MPI)")
+    n_missing_rural_clean = df_regional['rural_pct'].isna().sum()
+    if n_missing_rural_clean > 0:
+        print(f"  Lưu ý phân tích: {n_missing_rural_clean:,} dòng ({n_missing_rural_clean / n_regional * 100:.2f}%) khuyết rural_pct trong bảng vùng sạch")
+
+    # 4. Đọc kiva_loans và thực hiện Phép nối 1: kiva_loans -> loan_theme_ids qua id (1:1)
     df_loans = pd.read_csv(raw_dir / 'kiva_loans.csv')
     n_loans = len(df_loans)
     print(f"[kiva_loans] đọc bảng trung tâm: {n_loans:,} dòng × {len(df_loans.columns)} cột")
 
-    # Phép nối 1: kiva_loans -> loan_theme_ids qua khóa id (1:1)
     theme_cols = ['id', 'Loan Theme ID', 'Loan Theme Type', 'Partner ID']
-    merged_step1 = df_loans.merge(theme_ids_clean[theme_cols], on='id', how='left', validate='1:1')
+    theme_sub = theme_ids_clean[theme_cols].rename(columns={'Partner ID': 'theme_partner_id'})
+    merged_step1 = df_loans.merge(theme_sub, on='id', how='left', validate='1:1', indicator='_step1_match')
+
+    n_matched_theme_ids = (merged_step1['_step1_match'] == 'both').sum()
+    missing_ids = merged_step1.loc[merged_step1['_step1_match'] == 'left_only', 'id'].tolist()
+    n_missing_theme_ids = len(missing_ids)
+    n_null_theme_id = merged_step1['Loan Theme ID'].isna().sum()
+    n_null_pid_and_theme = (merged_step1['partner_id'].isna() & merged_step1['Loan Theme ID'].isna()).sum()
+    merged_step1 = merged_step1.drop(columns=['_step1_match'])
+
+    ids_preview = ', '.join(map(str, missing_ids[:10])) + ('...' if len(missing_ids) > 10 else '')
     n_step1 = len(merged_step1)
     print(f"Phép nối 1 (kiva_loans + loan_theme_ids | id): trước {n_loans:,} | sau {n_step1:,} | bỏ 0 | chênh lệch {n_step1 - n_loans:,}")
+    print(f"  Khớp ID trong loan_theme_ids: {n_matched_theme_ids:,} ({n_matched_theme_ids / n_loans * 100:.2f}%)")
+    print(f"  Khuyết ID trong loan_theme_ids: {n_missing_theme_ids:,} khoản vay (mã: {ids_preview})")
+    print(f"  Tổng khoản vay thiếu Loan Theme ID: {n_null_theme_id:,} ({n_null_theme_id / n_loans * 100:.2f}%) (trong đó {n_null_pid_and_theme:,} dòng đồng thời khuyết partner_id)")
 
-    # Gắn MPI vào loan_themes_by_region
-    mpi_cols = mpi_clean[['LocationName', 'MPI', 'world_region']].rename(columns={'LocationName': 'mpi_region'})
-    themes_with_mpi = themes_region_clean.merge(mpi_cols, on='mpi_region', how='left', validate='many_to_one')
+    # Xử lý và ghi nhận các khoản vay lệch Partner ID giữa kiva_loans và loan_theme_ids
+    merged_step1['partner_id'] = merged_step1['partner_id'].astype('Int64')
+    merged_step1['region'] = merged_step1['region'].str.strip()
 
-    # Kiểm tra fan-out trên cặp khóa (Partner ID, Loan Theme ID)
-    pair_counts = themes_with_mpi.groupby(['Partner ID', 'Loan Theme ID']).size()
-    n_pairs = len(pair_counts)
-    n_multi_region = (pair_counts > 1).sum()
-    max_regions = pair_counts.max()
-    print(f"Kiểm tra fan-out cặp (Partner ID, Loan Theme ID): {n_pairs:,} cặp duy nhất, {n_multi_region:,} cặp thuộc >= 2 vùng ({n_multi_region / n_pairs * 100:.2f}%), tối đa {max_regions:,} vùng/cặp")
+    pid_loans = merged_step1['partner_id']
+    pid_theme = merged_step1['theme_partner_id']
+    diff_values = pid_loans.notna() & pid_theme.notna() & (pid_loans != pid_theme).fillna(False)
+    diff_null = pid_loans.isna() ^ pid_theme.isna()
+    diff_total = diff_values | diff_null
 
-    # Gộp đặc trưng vùng theo cặp khóa để ngăn fan-out khi nối với cấp khoản vay
-    region_agg = themes_with_mpi.groupby(['Partner ID', 'Loan Theme ID']).agg(
-        n_regions=('region', 'count'),
-        mpi_mean=('MPI', 'mean'),
-        mpi_median=('MPI', 'median'),
-        rural_pct_mean=('rural_pct', 'mean'),
-        total_regional_amount=('amount', 'sum'),
-        total_regional_loans=('number', 'sum')
-    ).reset_index()
+    n_diff_val = diff_values.sum()
+    n_diff_null = diff_null.sum()
+    n_diff_total = diff_total.sum()
 
-    # Phép nối 2: merged_step1 -> region_agg qua [Partner ID, Loan Theme ID] (m:1)
-    df_final = merged_step1.merge(region_agg, on=['Partner ID', 'Loan Theme ID'], how='left', validate='many_to_one')
+    print(f"[kiva_loans] ghi nhận {n_diff_total:,} khoản vay lệch partner_id giữa 2 bảng nguồn "
+          f"({n_diff_val:,} dòng khác mã, {n_diff_null:,} dòng chỉ một bên có mã):")
+    print("  -> Giả định nghiệp vụ: chọn 'partner_id' (từ kiva_loans) làm định danh đối tác chính thức")
+    print("     vì nhất quán với quốc gia sở tại; 'theme_partner_id' được lưu để đối soát độc lập.")
+
+    # 5. Kiểm tra tính duy nhất của bộ ba khóa trong bảng vùng tra cứu
+    n_triplet_dups = themes_mpi.duplicated(subset=['Partner ID', 'Loan Theme ID', 'region']).sum()
+    print(f"Kiểm tra tính duy nhất của bộ ba khóa trong bảng vùng: {n_triplet_dups} dòng trùng / {len(themes_mpi):,} dòng — {'khóa duy nhất (đảm bảo quan hệ nhiều-một, fan-out = 0)' if n_triplet_dups == 0 else 'CÓ TRÙNG LẶP KHÓA'}")
+
+    # 6. Phép nối 2: nối theo bộ ba khóa dùng indicator để đếm chính xác số dòng khớp khóa
+    themes_for_loans = themes_mpi.rename(columns={
+        'Partner ID': 'partner_id',
+        'amount': 'theme_regional_amount',
+        'number': 'theme_regional_number'
+    })
+    region_merge_cols = [
+        'partner_id', 'Loan Theme ID', 'region', 'forkiva', 'rural_pct',
+        'theme_regional_amount', 'theme_regional_number',
+        'mpi_region', 'MPI', 'world_region'
+    ]
+    df_final = merged_step1.merge(
+        themes_for_loans[region_merge_cols],
+        on=['partner_id', 'Loan Theme ID', 'region'],
+        how='left',
+        validate='many_to_one',
+        indicator='_matched_triplet'
+    )
     n_final = len(df_final)
-    print(f"Phép nối 2 (kiva_loans + hồ sơ vùng gộp | Partner ID + Loan Theme ID): trước {n_step1:,} | sau {n_final:,} | bỏ 0 | chênh lệch {n_final - n_step1:,}")
 
-    n_has_mpi = df_final['mpi_mean'].notna().sum()
-    print(f"Số khoản vay có hồ sơ MPI vùng: {n_has_mpi:,} ({n_has_mpi / n_final * 100:.2f}%)")
+    n_matched_triplet = (df_final['_matched_triplet'] == 'both').sum()
+    n_has_mpi_region = df_final['mpi_region'].notna().sum()
+    n_matched_mpi = df_final['MPI'].notna().sum()
 
-    # Xuất kết quả
+    print(f"Phép nối 2 (kiva_loans + themes_mpi | partner_id + Loan Theme ID + region): trước {n_step1:,} | sau {n_final:,} | bỏ 0 | chênh lệch {n_final - n_step1:,}")
+    print(f"  Khớp bộ ba khóa (indicator): {n_matched_triplet:,} ({n_matched_triplet / n_final * 100:.2f}%)")
+    print(f"  Có tên mpi_region: {n_has_mpi_region:,} ({n_has_mpi_region / n_final * 100:.2f}%)")
+    print(f"  Gắn được MPI cấp vùng chính xác: {n_matched_mpi:,} ({n_matched_mpi / n_final * 100:.2f}%)")
+
+    # Bỏ cột indicator trước khi lưu
+    df_final = df_final.drop(columns=['_matched_triplet'])
+
+    # 7. Xuất kết quả ra thư mục processed
     processed_dir.mkdir(parents=True, exist_ok=True)
-    out_path = processed_dir / 'kiva_loans_merged.csv'
-    df_final.to_csv(out_path, index=False)
-    print(f"Đã lưu: {out_path} ({n_final:,} dòng × {len(df_final.columns)} cột)")
-    return df_final
+    out_regional_path = processed_dir / 'regional_loans_mpi.csv'
+    df_regional.to_csv(out_regional_path, index=False)
+    print(f"Đã lưu bảng vùng sạch: {out_regional_path} ({n_regional:,} dòng × {len(df_regional.columns)} cột)")
+
+    out_loans_path = processed_dir / 'kiva_loans_merged.csv'
+    df_final.to_csv(out_loans_path, index=False)
+    print(f"Đã lưu bảng khoản vay: {out_loans_path} ({n_final:,} dòng × {len(df_final.columns)} cột)")
+
+    return df_final, df_regional
 
 
 if __name__ == '__main__':
