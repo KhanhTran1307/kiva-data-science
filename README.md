@@ -56,8 +56,10 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 | 2 | Khánh | Dự đoán số tiền trung bình mỗi khoản vay của một đối tác mới từ sector, loại chủ đề vay, quốc gia và cờ `forkiva` | ML |
 | 3 | Duy | [Câu hỏi] | Non-ML |
 | 4 | Duy | [Câu hỏi] | ML |
-| 5 | Khôi | [Câu hỏi] | Non-ML |
-| 6 | Khôi | [Câu hỏi] | ML |
+| 5 | Khôi | Vốn chưa huy động tập trung ở ngành nào: do quy mô vốn yêu cầu hay tỷ lệ thiếu? | Non-ML |
+| 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML |
+
+Hai vị trí của Khôi là đề xuất để nhóm chốt bộ 6. Câu ứng viên thứ ba đã chốt cá nhân: **khoản vay nông nghiệp có kỳ hạn dài hơn và tỷ lệ trả nợ không theo tháng cao hơn các ngành khác không, khi so trong cùng quốc gia và nhóm quy mô khoản vay?** Cả ba câu, lợi ích và hướng làm nằm trong mục 3.3 notebook 01 và [bản tóm tắt](docs/questions_khoi_summary.md). Tiêu chí D cần đối chiếu rubric chính thức trước khi gửi duyệt.
 
 Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
 
@@ -76,11 +78,12 @@ kiva-data-science/
 │   ├── raw/                 # 4 file CSV gốc (không commit)
 │   └── processed/           # dữ liệu đã làm sạch (không commit)
 ├── src/
-│   └── cleaning.py          # các hàm làm sạch dùng chung
+│   ├── cleaning.py          # các hàm làm sạch dùng chung
+│   └── merge.py             # build_dataset(): nhận bốn DataFrame đã sạch
 └── notebooks/
     ├── 01_collection_exploration.ipynb   # 3.1 thu thập, 3.2 khám phá, 3.3 câu hỏi
     ├── explore_A.ipynb, explore_duy.ipynb, explore_khoi.ipynb   # khám phá từng file, sẽ gộp vào 01
-    └── ...                   # notebook tiền xử lý và phân tích (đang làm)
+    └── 02_preprocessing.ipynb          # làm sạch, nối, kiểm tra và xuất CSV
 ```
 
 ## Cách chạy
@@ -92,6 +95,22 @@ kiva-data-science/
    ```
 2. Tải dữ liệu: vào trang Kaggle ở trên, tải file zip và giải nén 4 file CSV vào `data/raw/`.
 3. Chạy các notebook trong `notebooks/` theo thứ tự số ở đầu tên file (01, 02, 03...).
+
+### Pipeline tiền xử lý
+
+Mở `notebooks/02_preprocessing.ipynb`, chọn kernel môi trường `kiva`, rồi **Restart Kernel → Run All**. Notebook tự đọc bốn CSV, gọi các hàm trong `src/`, kiểm tra bản số phép nối và xuất `data/processed/kiva_merged.csv`. Không cần chạy các notebook khám phá trước; dữ liệu sinh ra không commit vào Git.
+
+Chạy kiểm tra code từ thư mục gốc:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Khi đọc CSV kết quả, dùng `pd.read_csv(path, keep_default_na=False, na_values=[""])` để giữ mã quốc gia `NA` của Namibia; parse lại các cột ngày với UTC và khóa số nguyên nullable nếu cần.
+
+**Trạng thái tích hợp trên `clean_loans`:** hàm bảng vùng được tích hợp từ nhánh Khánh; giữ chủ đề gốc và thêm cột nhóm riêng cho EDA. Các hàm `clean_theme_ids()`, `clean_mpi()` và `build_dataset()` là bản tích hợp theo kế hoạch nhóm vì chưa truy cập được nhánh `merge_data`; cần Duy đối chiếu trước khi nhóm merge. `build_dataset()` nhận keyword arguments `loans`, `theme_ids`, `themes_region`, `mpi` là các bảng đã sạch và trả một DataFrame.
+
+MPI sau gộp là hồ sơ vùng của cặp đối tác–chủ đề, không phải MPI chính xác của người vay. Cờ `theme_partner_mismatch` chỉ các khoản có mã đối tác khác nhau giữa bảng khoản vay và bảng chủ đề; cần kiểm tra riêng khi phân tích vùng. Không dùng tự động các cột kết quả gọi vốn hoặc đặc trưng vùng tổng hợp làm đầu vào ML lúc đăng bài.
 
 ## Sử dụng LLM
 

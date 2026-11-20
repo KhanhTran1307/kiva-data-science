@@ -89,6 +89,18 @@ Chuyển sang cấu trúc khoản vay thay vì tiếp tục phân tích kết qu
 
 ## Kế hoạch cá nhân đến hạn 20/11/2026
 
+### Trạng thái thực hiện ngày 20/11
+
+- Đã triển khai `clean_loans()` và kiểm tra các trường hợp biên lẫn CSV thật.
+- Đã tích hợp nhánh `clean_themes` của Khánh trên `clean_loans`, sửa bước gộp nhãn để giữ chủ đề gốc cho ML; chưa merge vào `main` hay thay nhánh của Khánh.
+- Đã viết bản tích hợp `clean_theme_ids()`, `clean_mpi()`, `build_dataset()` theo kế hoạch nhóm vì chưa truy cập được code của Duy. Cần Duy đối chiếu phiên bản này, không coi đây là code đã được Duy duyệt.
+- Đã viết và chạy notebook `02_preprocessing.ipynb` từ kernel sạch, xuất `data/processed/kiva_merged.csv`: 671.205 dòng × 43 cột, kiểm tra đọc lại giữ mã `NA`. 629.021 khoản khớp hồ sơ vùng; 549.931 khoản có MPI hồ sơ; 54 khoản khác mã đối tác giữa hai bảng được đánh dấu.
+- Đã đưa cả ba câu ứng viên vào mục 3.3 của notebook 01 và bổ sung README. Đề xuất hai vị trí trong bộ 6 là câu vốn thiếu (non-ML) và câu ngày 7 (ML); lựa chọn cuối thuộc nhóm.
+- Đã review nhánh Khánh tại 231cf27 và ghi nhận vấn đề gộp nhãn; chưa đăng review GitHub từ phiên này. SSH lỗi xác thực, GitHub connector trả 404 khi đọc repo nên chưa push/mở PR hoặc gửi yêu cầu review.
+- Còn cần: MSSV của Khôi, rubric D1–D6 để gán tiêu chí chính xác, nhóm chốt bộ câu hỏi, Duy đối chiếu bản tích hợp và ít nhất một thành viên review trước merge. Phần gộp khám phá 3.2/hoàn thiện thông tin toàn nhóm vẫn thuộc Khánh theo phân công.
+
+Các checklist theo ngày bên dưới là kế hoạch ban đầu; trạng thái mới nhất là danh sách phía trên.
+
 Lập ngày 18/11/2026, làm việc trên branch `clean_loans`. Các ô bên dưới là việc cần làm, không phải xác nhận đã hoàn thành. Chưa có giờ nộp chính thức; mục tiêu là sẵn sàng bàn giao trong buổi sáng 20/11, dành thời gian còn lại cho review và sửa lỗi trước giờ nhóm nộp.
 
 ### Ngày 18/11 — Chốt đầu vào và hoàn thành hàm làm sạch
