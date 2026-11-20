@@ -4,7 +4,7 @@ channels:
 dependencies:
   - python=3.11
   - numpy
-  - pandas
+  - pandas>=2.0
   - matplotlib
   - scikit-learn
   - jupyter
