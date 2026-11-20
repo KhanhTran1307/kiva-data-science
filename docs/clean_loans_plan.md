@@ -2,7 +2,7 @@
 
 **Người phụ trách:** Nguyễn Đức Anh Khôi · **Ngày:** 18/11/2026 · **Branch:** `clean_loans`
 
-Phạm vi hiện tại là phân tích và lập kế hoạch; chưa triển khai hàm. Hàm sẽ nằm trong `src/cleaning.py`, được notebook `02_preprocessing.ipynb` gọi trước bước gộp dữ liệu.
+Kế hoạch lập ngày 18/11; đã triển khai `src/cleaning.py::clean_loans` ngày 20/11/2026. Hàm vượt qua 5 kiểm tra tự động bằng `python -m unittest discover -s tests -v` và kiểm tra trực tiếp trên 671.205 khoản vay. Các mục dưới ghi lại hợp đồng và quyết định triển khai để notebook `02_preprocessing.ipynb` sử dụng trước bước gộp dữ liệu.
 
 ## 1. Yêu cầu và hợp đồng hàm
 
