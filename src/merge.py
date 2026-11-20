@@ -8,8 +8,10 @@ Quy ước dữ liệu downstream:
   Được giữ lại nguyên vẹn để phục vụ kiểm toán đối soát và kiểm tra độ nhạy độc lập khi
   có sự lệch mã giữa 2 nguồn dữ liệu. Cả 2 mã này đều không khớp bộ ba với bảng vùng nên
   không ảnh hưởng đến chỉ số MPI được gán.
-- 'rural_pct': Tỷ lệ dân cư nông thôn cấp địa bàn. Cột này có giá trị khuyết trong dữ liệu gốc,
-  các phân tích downstream (như Câu hỏi 2) cần có phương án xử lý missing rõ ràng.
+- 'rural_pct': Tỷ lệ dân cư nông thôn cấp địa bàn. Cột này có giá trị khuyết trong dữ liệu gốc
+  (khuyết ở cả bảng vùng sạch và bảng khoản vay đã ghép; gồm các dòng không khớp bộ ba địa bàn
+  và các dòng khớp địa bàn nhưng thiếu rural_pct từ nguồn). Các phân tích downstream (như Câu hỏi 2)
+  cần có phương án xử lý missing rõ ràng.
 """
 
 from pathlib import Path
@@ -20,22 +22,27 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     """Làm sạch bảng MPI và chuẩn hóa thông tin vị trí vùng nghèo đa chiều.
 
     Quy tắc xử lý:
-    - Loại bỏ các bản ghi mang tọa độ giả định '(1000.0, 1000.0)' và khuyết thông tin quốc gia.
-    - Loại bỏ các bản ghi cấp quốc gia khuyết LocationName hoặc MPI.
+    - Loại bỏ bản ghi mang tọa độ giả định (chuỗi geo dạng '(1000.0, 1000.0)' hoặc vĩ độ/kinh độ
+      ngoài miền địa lý thực tế) kết hợp với điều kiện khuyết quốc gia.
+    - Loại bỏ bản ghi cấp quốc gia khuyết LocationName hoặc MPI.
     - Chuẩn hóa các chuỗi lỗi mã hóa ký tự Latin-1 và loại bỏ cột chuỗi geo.
-    - Giữ lại các bản ghi có MPI và tên vùng hợp lệ nhưng thiếu tọa độ số thực (lat/lon là NaN)
-      khi require_coords=False nhằm bảo toàn tối đa số vùng phục vụ ghép nối dữ liệu bảng.
+    - Xác nhận miền giá trị địa lý hợp lệ (vĩ độ [-90, 90], kinh độ [-180, 180]). Giữ lại các bản ghi
+      có MPI hợp lệ nhưng thiếu tọa độ khi require_coords=False nhằm bảo toàn số vùng cho phép nối bảng.
 
     Tham số:
         mpi_path: Đường dẫn tới file kiva_mpi_region_locations.csv.
-        require_coords: Nếu True, loại bỏ các vùng thiếu tọa độ để phục vụ trực quan hóa bản đồ
-            (GIS). Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối dữ liệu.
+        require_coords: Nếu True, lọc bắt buộc tọa độ nằm trong miền địa lý hợp lệ để phục vụ
+            trực quan hóa bản đồ GIS. Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối bảng.
     """
     df = pd.read_csv(mpi_path)
     n_before = len(df)
 
-    # 1. Lọc bản ghi tọa độ giả định không có quốc gia
-    mask_dummy = (df['geo'] == '(1000.0, 1000.0)') & df['country'].isna()
+    # 1. Lọc bản ghi tọa độ giả định không có quốc gia (regex linh hoạt khoảng trắng/số thập phân và kiểm tra miền số)
+    pattern_dummy_geo = r'^\s*\(\s*1000(?:\.0+)?\s*,\s*1000(?:\.0+)?\s*\)\s*$'
+    geo_dummy = df['geo'].astype(str).str.contains(pattern_dummy_geo, regex=True, na=False)
+    lat_dummy = (df['lat'].abs() > 90.0) | (df['lon'].abs() > 180.0)
+    mask_dummy = (geo_dummy | lat_dummy) & df['country'].isna()
+
     df_no_dummy = df[~mask_dummy].copy()
     n_no_dummy = len(df_no_dummy)
     print(f"[clean_mpi] lọc tọa độ giả: trước {n_before:,} | sau {n_no_dummy:,} | bỏ {n_before - n_no_dummy:,}")
@@ -51,13 +58,19 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     df_clean['region'] = df_clean['region'].replace({'Sðo Paulo': 'São Paulo'})
     df_clean = df_clean.drop(columns=['geo'], errors='ignore')
 
-    n_with_coords = (df_clean['lat'].notna() & df_clean['lon'].notna()).sum()
+    # 4. Xác nhận miền giá trị hợp lệ của tọa độ địa lý (vĩ độ [-90, 90], kinh độ [-180, 180])
+    mask_valid_coords = (
+        df_clean['lat'].notna() & df_clean['lon'].notna()
+        & df_clean['lat'].between(-90.0, 90.0)
+        & df_clean['lon'].between(-180.0, 180.0)
+    )
+    n_with_coords = mask_valid_coords.sum()
     n_no_coords = len(df_clean) - n_with_coords
-    print(f"[clean_mpi] kiểm tra tọa độ: {n_with_coords:,} vùng đủ lat/lon | {n_no_coords:,} vùng thiếu tọa độ (chỉ có MPI dạng bảng)")
+    print(f"[clean_mpi] kiểm tra tọa độ: {n_with_coords:,} vùng đủ lat/lon hợp lệ ([-90, 90], [-180, 180]) | {n_no_coords:,} vùng thiếu hoặc ngoài miền tọa độ")
 
     if require_coords:
-        df_clean = df_clean[df_clean['lat'].notna() & df_clean['lon'].notna()].copy()
-        print(f"[clean_mpi] lọc bắt buộc tọa độ (GIS): trước {n_clean:,} | sau {len(df_clean):,} | bỏ {n_no_coords:,}")
+        df_clean = df_clean[mask_valid_coords].copy()
+        print(f"[clean_mpi] lọc bắt buộc tọa độ hợp lệ (GIS): trước {n_clean:,} | sau {len(df_clean):,} | bỏ {n_no_coords:,}")
 
     n_unique = df_clean['LocationName'].nunique()
     print(f"[clean_mpi] khóa LocationName: {n_unique:,} unique / {len(df_clean):,} total — {'1-1' if n_unique == len(df_clean) else 'CÓ TRÙNG'}")
@@ -136,7 +149,7 @@ def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFram
     print(f"Lọc bảng vùng sạch: trước {n_th_after:,} | sau {n_regional:,} | bỏ {n_th_after - n_regional:,} (loại bỏ các dòng chưa khớp MPI)")
     n_missing_rural_clean = df_regional['rural_pct'].isna().sum()
     if n_missing_rural_clean > 0:
-        print(f"  Lưu ý phân tích: {n_missing_rural_clean:,} dòng ({n_missing_rural_clean / n_regional * 100:.2f}%) khuyết rural_pct trong bảng vùng sạch")
+        print(f"  Lưu ý phân tích bảng vùng sạch: {n_missing_rural_clean:,} dòng ({n_missing_rural_clean / n_regional * 100:.2f}%) khuyết rural_pct")
 
     # 4. Đọc kiva_loans và thực hiện Phép nối 1: kiva_loans -> loan_theme_ids qua id (1:1)
     df_loans = pd.read_csv(raw_dir / 'kiva_loans.csv')
@@ -215,6 +228,11 @@ def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFram
 
     # Bỏ cột indicator trước khi lưu
     df_final = df_final.drop(columns=['_matched_triplet'])
+
+    # Ghi nhận tỷ lệ khuyết rural_pct ở cấp khoản vay
+    n_missing_rural_loans = df_final['rural_pct'].isna().sum()
+    if n_missing_rural_loans > 0:
+        print(f"  Lưu ý phân tích khoản vay: {n_missing_rural_loans:,} dòng ({n_missing_rural_loans / n_final * 100:.2f}%) khuyết rural_pct")
 
     # 7. Xuất kết quả ra thư mục processed
     processed_dir.mkdir(parents=True, exist_ok=True)
