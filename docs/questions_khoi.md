@@ -1,8 +1,10 @@
 # Câu hỏi nghiên cứu — Nguyễn Đức Anh Khôi
 
+**MSSV:** 24120076
+
 Giai đoạn 2: 14–20/11/2026. Cả 3 câu dưới đây đã được Khôi chốt ngày 18/11/2026 để nhóm xét vào bộ 6 câu. Đây chưa phải xác nhận duyệt của nhóm hoặc giảng viên; phần trả lời sẽ thực hiện sau khi được duyệt.
 
-Chưa gán mã tiêu chí D vì cần đối chiếu định nghĩa D1–D6 trong đề bài. Khi nhóm chốt, đưa câu hỏi chính thức vào sau tóm tắt 3.2 của `01_collection_exploration.ipynb` và liệt kê ngắn trong README.
+Đã đối chiếu rubric do Khôi cung cấp ngày 20/11: câu 2 dùng D3, D4, D6; câu 3 dùng D4, D5. Đây là thiết kế dự kiến, chưa phải kết quả phân tích đã hoàn thành. Khi nhóm chốt, đưa câu hỏi chính thức vào sau tóm tắt 3.2 của `01_collection_exploration.ipynb` và liệt kê ngắn trong README.
 
 ## Câu 1 — ML — Bản chốt
 
@@ -10,7 +12,7 @@ Chưa gán mã tiêu chí D vì cần đối chiếu định nghĩa D1–D6 tron
 
 ### Động lực
 
-Tỷ lệ chưa đủ vốn của một ngành có thể liên quan đến cơ cấu khoản vay của ngành đó: số tiền lớn hơn, hoạt động ở các quốc gia khác hoặc được đăng trong các giai đoạn khác. Câu hỏi kết hợp đánh giá mô hình dự đoán trạng thái ngày 7 với so sánh ngành trên cùng tập hồ sơ tham chiếu.
+Tỷ lệ chưa đủ vốn của một ngành có thể liên quan đến cơ cấu khoản vay của ngành đó: số tiền lớn hơn, hoạt động ở các quốc gia khác hoặc được đăng trong các giai đoạn khác. Câu hỏi kết hợp đánh giá mô hình dự đoán trạng thái ngày 7 với so sánh ngành trên cùng tập hồ sơ tham chiếu. **Người dùng dự kiến:** nhân viên Kiva phụ trách hỗ trợ huy động vốn, dùng dự đoán ngay khi đăng bài để nhận diện nhóm khoản vay cần theo dõi hoặc hỗ trợ truyền thông; không dùng kết quả để kết luận người vay có trả được nợ hay không.
 
 ### Dữ liệu
 
@@ -23,10 +25,12 @@ Tỷ lệ chưa đủ vốn của một ngành có thể liên quan đến cơ c
 
 1. **Xác định nhãn:** `1 = chưa huy động đủ vốn sau 7 ngày`, `0 = đã đủ vốn trong vòng 7 ngày`, tính từ `posted_time`. Với `funded_time` hợp lệ, so sánh trực tiếp với mốc 7 ngày; đúng mốc được tính là đã đủ. Kiểm tra các dòng thời gian âm hoặc trạng thái mâu thuẫn trước khi gán nhãn.
 2. **Xử lý trạng thái chưa xác định:** khoản đã đủ vốn nhưng thiếu `funded_time` không xác định được thời điểm đủ vốn. Khoản còn thiếu vốn khi ghi nhận chỉ được gán nhãn 1 nếu xác minh đã được quan sát đủ 7 ngày. Cần xác minh mốc chốt dữ liệu từ nguồn; không tự coi ngày đăng cuối cùng là ngày chốt. Nếu không xác minh được, giữ trạng thái chưa xác định, báo cáo tỷ lệ và cơ cấu các dòng bị loại; kết luận chỉ áp dụng cho tập xác định được nhãn. Đây là điều kiện cần giải quyết trước khi chạy mô hình.
-3. **Thiết kế đánh giá theo thời gian:** chia train/test bằng `posted_time`, giữ giai đoạn cuối làm test; chọn mô hình bằng cross-validation theo thời gian trên train. Bảo đảm nhãn của các mẫu huấn luyện đã có thể được biết ở thời điểm dự đoán tập tiếp theo, bằng khoảng cách tối thiểu 7 ngày giữa hai tập. Học các bước điền khuyết/mã hóa/chuyển đổi chỉ từ phần huấn luyện.
-4. **So sánh mô hình:** baseline dự đoán xác suất bằng tỷ lệ nhãn 1 trên train, logistic regression và một mô hình cây boosting. Đánh giá khả năng phân biệt bằng PR-AUC, đồng thời đánh giá chất lượng xác suất bằng Brier score và biểu đồ calibration. Không chỉ dùng accuracy.
+3. **Thiết kế đánh giá theo thời gian:** chia train/test bằng `posted_time`, giữ giai đoạn cuối làm test; chọn mô hình bằng cross-validation theo thời gian trên train. Bảo đảm nhãn của các mẫu huấn luyện đã có thể được biết ở thời điểm dự đoán tập tiếp theo, bằng khoảng cách tối thiểu 7 ngày giữa hai tập. Đặt mọi bước tiền xử lý có học từ dữ liệu (điền khuyết, mã hóa, chuẩn hóa, gộp nhãn hiếm nếu dùng) trong scikit-learn `Pipeline`, fit riêng trên train của từng fold. Chọn tham số chỉ bằng CV trên train; đóng băng thiết kế rồi đánh giá test một lần, không chỉnh mô hình theo kết quả test.
+4. **So sánh mô hình:** baseline dự đoán xác suất bằng tỷ lệ nhãn 1 trên train, logistic regression và một mô hình cây boosting. Đánh giá khả năng phân biệt bằng PR-AUC, đồng thời đánh giá chất lượng xác suất bằng Brier score và biểu đồ calibration. PR-AUC tập trung vào lớp chưa đủ vốn khi lớp này ít gặp; báo cáo kèm tỷ lệ lớp và baseline. Brier score/calibration kiểm tra chất lượng xác suất vì câu hỏi dùng xác suất trung bình. Accuracy đơn lẻ có thể cao chỉ nhờ dự đoán lớp đa số.
 5. **Tránh rò rỉ kết quả:** không đưa `funded_amount`, `funded_time`, `funding_ratio`, `days_to_fund`, `lender_count` vào đầu vào. Không dùng `tags` nếu chưa xác minh được thông tin đó có sẵn lúc đăng bài. Bộ đầu vào ban đầu không cần tags.
 6. **So sánh ngành sau điều chỉnh:** dùng logistic regression để ước tính xác suất cho từng ngành trên cùng tập hồ sơ tham chiếu thuộc tập đánh giá. Giới hạn vào các quốc gia, khoảng tiền vay và giai đoạn có đủ dữ liệu giữa các ngành được so sánh; không ép mô hình dự đoán cho các kết hợp không được dữ liệu hỗ trợ. Tính tỷ lệ quan sát trên cùng phạm vi mẫu. Báo cáo chênh lệch cặp ngành trước/sau điều chỉnh và mức thay đổi bằng điểm phần trăm; kèm khoảng bất định nếu khả thi.
+
+7. **Phân tích lỗi và diễn giải:** báo cáo lỗi/calibration theo ngành, quốc gia, nhóm số tiền và giai đoạn đăng, kèm số mẫu và một số dòng dự đoán sai rõ rệt. Tính permutation importance sau khi chốt mô hình để mô tả biến mô hình dựa vào; kết hợp so sánh xác suất đã chuẩn hóa để trả lời câu hỏi gốc, không đồng nhất importance với tác động nhân quả. Không dùng phân tích test này để chọn lại mô hình.
 
 ### Sản phẩm dự kiến và giới hạn
 
@@ -54,7 +58,7 @@ Một ngành có tổng vốn thiếu lớn chưa chắc có tỷ lệ huy độ
 2. Với mỗi ngành, tính tổng vốn yêu cầu, tổng vốn thiếu, tỷ trọng trong tổng vốn thiếu và **tỷ lệ vốn thiếu = tổng vốn thiếu / tổng vốn yêu cầu**. Không thay tỷ lệ này bằng trung bình tỷ lệ thiếu của từng khoản vay.
 3. Phân rã theo đẳng thức: **vốn thiếu của ngành = vốn yêu cầu của ngành × tỷ lệ vốn thiếu của ngành**. Tạo mốc so sánh bằng vốn yêu cầu của ngành nhân với tỷ lệ thiếu chung; phần chênh so với vốn thiếu thực tế cho thấy ngành có tỷ lệ thiếu cao/thấp hơn mức chung. Đây là phân rã mô tả, không phải tác động nhân quả.
 4. Lặp lại phân tích trong các nhóm quốc gia và cohort đăng bài (tháng hoặc quý, tùy số mẫu). Kiểm tra ngành nào vẫn có tỷ lệ thiếu cao trong các nhóm tương đồng; có thể chuẩn hóa theo cùng trọng số quốc gia–cohort trên phạm vi có đủ dữ liệu.
-5. Kiểm tra độ nhạy khi loại các cohort mới nhất nếu xác minh được mốc chốt dữ liệu. Nếu chưa biết mốc chốt, không tự đặt tuổi khoản vay; trình bày kết quả theo cohort và giới hạn của phép so sánh.
+5. **D6 — độ bền kết luận:** so sánh kết quả giữ toàn bộ khoản vay hợp lệ với kết quả bỏ 1% khoản có `loan_amount` lớn nhất (ngưỡng p99, báo số dòng/vốn bị loại). Báo rõ ngành nào đổi vị trí hoặc đổi mức chênh lệch; đây là kiểm tra độ nhạy, không mặc định khoản lớn là lỗi. Có thể kiểm tra thêm cửa sổ quan sát khi xác minh được mốc chốt, không tự đặt tuổi khoản vay.
 
 ### Sản phẩm dự kiến và giới hạn
 
@@ -62,6 +66,8 @@ Một ngành có tổng vốn thiếu lớn chưa chắc có tỷ lệ huy độ
 - Biểu đồ quy mô vốn yêu cầu và tỷ lệ vốn thiếu, kèm bảng vốn thiếu thực tế so với mốc tỷ lệ thiếu chung.
 - Bảng/biểu đồ kiểm tra kết luận theo quốc gia và cohort.
 - Kết quả mô tả trạng thái ghi nhận, không phải mức thiếu cuối cùng của vòng gọi vốn. Thiếu vốn huy động trên Kiva không đồng nghĩa người vay chưa nhận đủ tiền giải ngân.
+
+**Tiêu chí câu 2:** D3 — tạo vốn thiếu và tỷ lệ thiếu; D4 — kiểm soát quốc gia và thời điểm đăng; D6 — đối chiếu kết luận khi thay ngưỡng giữ khoản vay lớn. Chia nhóm theo tháng/quý tự nó chưa đủ để nhận D2.
 
 ## Câu 3 — Non-ML — Bản chốt
 
@@ -73,17 +79,19 @@ Chuyển sang cấu trúc khoản vay thay vì tiếp tục phân tích kết qu
 
 ### Dữ liệu và hướng làm sơ bộ
 
-- Bảng: `kiva_loans.csv`; cột `sector`, `term_in_months`, `repayment_interval`, `loan_amount`, `country`, `posted_time`.
+- Bảng: `kiva_loans.csv`; cột `sector`, `term_in_months`, `repayment_interval`, `loan_amount`, `country`, `posted_time`; thêm `partner_id` và `id` để bootstrap theo cụm đối tác.
 - Người sở hữu: Nguyễn Đức Anh Khôi.
 - Kiểm tra giá trị kỳ hạn bất thường và ý nghĩa từng nhãn `repayment_interval`. Giữ riêng các nhãn, gồm `bullet`, `irregular` và `weekly` nếu có; không coi tất cả các lịch không theo tháng là cùng một cơ chế trả nợ.
 - So sánh phân phối kỳ hạn (trung vị, khoảng tứ phân vị) và cơ cấu lịch trả nợ của Agriculture với từng ngành đối chiếu có đủ dữ liệu, thay vì chỉ gộp mọi ngành còn lại.
 - Phân tầng theo quốc gia và nhóm tiền vay trên phạm vi có dữ liệu tương đồng; so sánh chênh lệch trước/sau chuẩn hóa về cùng cơ cấu. Kiểm tra thêm theo giai đoạn đăng nếu cơ cấu thời gian khác biệt lớn.
-- Đầu ra: biểu đồ phân phối kỳ hạn, cơ cấu lịch trả nợ và bảng chênh lệch sau điều chỉnh cơ cấu.
+- **D5 — độ bất định:** báo khoảng tin cậy bootstrap 95% cho chênh lệch kỳ hạn trung vị (tháng) và chênh lệch tỷ lệ lịch trả nợ không theo tháng (điểm phần trăm), trên phạm vi so sánh chung. Lấy mẫu lại theo cụm `partner_id` để giữ phụ thuộc trong cùng đối tác; dòng thiếu đối tác dùng `id` như cụm riêng và ghi rõ giả định. Tính lại thống kê/chuẩn hóa trong mỗi lần bootstrap; báo số cụm và hạn chế khi quá ít cụm.
+- Đầu ra: biểu đồ phân phối kỳ hạn, cơ cấu lịch trả nợ và bảng chênh lệch sau điều chỉnh cơ cấu kèm khoảng tin cậy.
+- **Tiêu chí câu 3:** D4 — so trong cùng quốc gia/nhóm tiền vay; D5 — khoảng tin cậy cho chênh lệch, không chỉ so hai trung bình.
 - Không suy diễn lịch trả nợ phù hợp mùa vụ, khả năng trả nợ hay vỡ nợ: dữ liệu này không cung cấp dòng tiền và kết quả trả nợ thực tế để xác nhận các kết luận đó.
 
 ## Việc cần đối chiếu trước khi nhóm chốt bộ 6 câu
 
-- Gán tiêu chí D dựa trên định nghĩa chính thức; mỗi câu non-ML cần ít nhất 2 tiêu chí và cả bộ phủ ít nhất 4 trong D1–D6.
+- Câu 2 có D3/D4/D6; câu 3 có D4/D5: nếu cả hai được chọn và thực hiện đầy đủ, cùng phủ D3/D4/D5/D6. Nếu chỉ chọn một câu non-ML của Khôi, phải tính lại độ phủ trên bộ câu hỏi thực sự được chọn. Câu non-ML của Khánh đang đề xuất D1/D3/D4; kết hợp câu 2 của Khôi có thể phủ D1/D3/D4/D6.
 - Ba câu hiện đều dùng bảng khoản vay chính. Không tính là đáp ứng D1 ghép nhiều bảng; nhóm cần bảo đảm các câu khác khai thác dữ liệu nối nếu đó là yêu cầu của rubric.
 - Câu 1 cần xác minh khả năng tạo nhãn ngày 7 và mức độ mất mẫu trước khi cam kết tính khả thi cuối cùng.
 
@@ -93,11 +101,11 @@ Chuyển sang cấu trúc khoản vay thay vì tiếp tục phân tích kết qu
 
 - Đã triển khai `clean_loans()` và kiểm tra các trường hợp biên lẫn CSV thật.
 - Đã tích hợp nhánh `clean_themes` của Khánh trên `clean_loans`, sửa bước gộp nhãn để giữ chủ đề gốc cho ML; chưa merge vào `main` hay thay nhánh của Khánh.
-- Đã viết bản tích hợp `clean_theme_ids()`, `clean_mpi()`, `build_dataset()` theo kế hoạch nhóm vì chưa truy cập được code của Duy. Cần Duy đối chiếu phiên bản này, không coi đây là code đã được Duy duyệt.
+- Đã viết bản tích hợp `clean_theme_ids()`, `clean_mpi()`, `build_dataset()` theo kế hoạch nhóm do Duy chưa triển khai (Khôi xác nhận ngày 20/11). Cần Duy đối chiếu phiên bản này, không coi đây là code đã được Duy duyệt.
 - Đã viết và chạy notebook `02_preprocessing.ipynb` từ kernel sạch, xuất `data/processed/kiva_merged.csv`: 671.205 dòng × 43 cột, kiểm tra đọc lại giữ mã `NA`. 629.021 khoản khớp hồ sơ vùng; 549.931 khoản có MPI hồ sơ; 54 khoản khác mã đối tác giữa hai bảng được đánh dấu.
 - Đã đưa cả ba câu ứng viên vào mục 3.3 của notebook 01 và bổ sung README. Đề xuất hai vị trí trong bộ 6 là câu vốn thiếu (non-ML) và câu ngày 7 (ML); lựa chọn cuối thuộc nhóm.
 - Đã review nhánh Khánh tại 231cf27 và ghi nhận vấn đề gộp nhãn; chưa đăng review GitHub từ phiên này. SSH lỗi xác thực, GitHub connector trả 404 khi đọc repo nên chưa push/mở PR hoặc gửi yêu cầu review.
-- Còn cần: MSSV của Khôi, rubric D1–D6 để gán tiêu chí chính xác, nhóm chốt bộ câu hỏi, Duy đối chiếu bản tích hợp và ít nhất một thành viên review trước merge. Phần gộp khám phá 3.2/hoàn thiện thông tin toàn nhóm vẫn thuộc Khánh theo phân công.
+- Đã nhận MSSV 24120076 và rubric D1–D6, đã bổ sung thiết kế theo tiêu chí. Còn cần nhóm chốt bộ câu hỏi, Duy đối chiếu bản tích hợp và ít nhất một thành viên review trước merge. Phần gộp khám phá 3.2/hoàn thiện thông tin toàn nhóm vẫn thuộc Khánh theo phân công.
 
 Các checklist theo ngày bên dưới là kế hoạch ban đầu; trạng thái mới nhất là danh sách phía trên.
 

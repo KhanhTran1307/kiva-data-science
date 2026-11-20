@@ -8,7 +8,7 @@
 |---|---|---|
 | Trần Nguyễn Quốc Khánh | [MSSV] | KhanhTran1307 |
 | Cáp Hửu Duy | [MSSV] | Huu-Duy |
-| Nguyễn Đức Anh Khôi | [MSSV] | Domi1712 |
+| Nguyễn Đức Anh Khôi | 24120076 | Domi1712 |
 
 ## Phân công
 
@@ -59,7 +59,7 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 | 5 | Khôi | Vốn chưa huy động tập trung ở ngành nào: do quy mô vốn yêu cầu hay tỷ lệ thiếu? | Non-ML |
 | 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML |
 
-Hai vị trí của Khôi là đề xuất để nhóm chốt bộ 6. Câu ứng viên thứ ba đã chốt cá nhân: **khoản vay nông nghiệp có kỳ hạn dài hơn và tỷ lệ trả nợ không theo tháng cao hơn các ngành khác không, khi so trong cùng quốc gia và nhóm quy mô khoản vay?** Cả ba câu, lợi ích và hướng làm nằm trong mục 3.3 notebook 01 và [bản tóm tắt](docs/questions_khoi_summary.md). Tiêu chí D cần đối chiếu rubric chính thức trước khi gửi duyệt.
+Hai vị trí của Khôi là đề xuất để nhóm chốt bộ 6. Câu ứng viên thứ ba đã chốt cá nhân: **khoản vay nông nghiệp có kỳ hạn dài hơn và tỷ lệ trả nợ không theo tháng cao hơn các ngành khác không, khi so trong cùng quốc gia và nhóm quy mô khoản vay?** Cả ba câu, lợi ích và hướng làm nằm trong mục 3.3 notebook 01 và [bản tóm tắt](docs/questions_khoi_summary.md). Theo rubric đã cung cấp: câu vốn thiếu dùng **D3/D4/D6**, câu kỳ hạn dùng **D4/D5**. Nếu chọn cả hai, phần non-ML của Khôi phủ 4 tiêu chí; nếu chỉ chọn một, cần tính độ phủ chung với các câu khác. Mã D mô tả kế hoạch, chưa phải phần phân tích đã thực hiện.
 
 Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
 
@@ -108,7 +108,7 @@ python -m unittest discover -s tests -v
 
 Khi đọc CSV kết quả, dùng `pd.read_csv(path, keep_default_na=False, na_values=[""])` để giữ mã quốc gia `NA` của Namibia; parse lại các cột ngày với UTC và khóa số nguyên nullable nếu cần.
 
-**Trạng thái tích hợp trên `clean_loans`:** hàm bảng vùng được tích hợp từ nhánh Khánh; giữ chủ đề gốc và thêm cột nhóm riêng cho EDA. Các hàm `clean_theme_ids()`, `clean_mpi()` và `build_dataset()` là bản tích hợp theo kế hoạch nhóm vì chưa truy cập được nhánh `merge_data`; cần Duy đối chiếu trước khi nhóm merge. `build_dataset()` nhận keyword arguments `loans`, `theme_ids`, `themes_region`, `mpi` là các bảng đã sạch và trả một DataFrame.
+**Trạng thái tích hợp trên `clean_loans`:** hàm bảng vùng được tích hợp từ nhánh Khánh; giữ chủ đề gốc và thêm cột nhóm riêng cho EDA. Các hàm `clean_theme_ids()`, `clean_mpi()` và `build_dataset()` là bản tích hợp theo kế hoạch nhóm do Duy chưa triển khai (Khôi xác nhận ngày 20/11); cần Duy đối chiếu trước khi nhóm merge. `build_dataset()` nhận keyword arguments `loans`, `theme_ids`, `themes_region`, `mpi` là các bảng đã sạch và trả một DataFrame.
 
 MPI sau gộp là hồ sơ vùng của cặp đối tác–chủ đề, không phải MPI chính xác của người vay. Cờ `theme_partner_mismatch` chỉ các khoản có mã đối tác khác nhau giữa bảng khoản vay và bảng chủ đề; cần kiểm tra riêng khi phân tích vùng. Không dùng tự động các cột kết quả gọi vốn hoặc đặc trưng vùng tổng hợp làm đầu vào ML lúc đăng bài.
 
