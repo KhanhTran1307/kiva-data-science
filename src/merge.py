@@ -26,13 +26,15 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
       ngoài miền địa lý thực tế) kết hợp với điều kiện khuyết quốc gia.
     - Loại bỏ bản ghi cấp quốc gia khuyết LocationName hoặc MPI.
     - Chuẩn hóa các chuỗi lỗi mã hóa ký tự Latin-1 và loại bỏ cột chuỗi geo.
-    - Xác nhận miền giá trị địa lý hợp lệ (vĩ độ [-90, 90], kinh độ [-180, 180]). Giữ lại các bản ghi
-      có MPI hợp lệ nhưng thiếu tọa độ khi require_coords=False nhằm bảo toàn số vùng cho phép nối bảng.
+    - Chuẩn hóa an toàn tọa độ: mọi tọa độ nằm ngoài miền địa lý hợp lệ (vĩ độ [-90, 90], kinh độ [-180, 180])
+      đều được chuyển về NaN nhằm bảo vệ an toàn cho bản đồ mà vẫn bảo toàn bản ghi đo lường MPI.
+    - Khi require_coords=True: lọc bắt buộc có tọa độ địa lý hợp lệ để phục vụ trực quan hóa bản đồ GIS.
+      Mặc định require_coords=False để bảo toàn toàn bộ các vùng có MPI phục vụ ghép nối dữ liệu bảng.
 
     Tham số:
         mpi_path: Đường dẫn tới file kiva_mpi_region_locations.csv.
-        require_coords: Nếu True, lọc bắt buộc tọa độ nằm trong miền địa lý hợp lệ để phục vụ
-            trực quan hóa bản đồ GIS. Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối bảng.
+        require_coords: Nếu True, loại bỏ các vùng thiếu tọa độ để phục vụ trực quan hóa bản đồ
+            (GIS). Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối bảng.
     """
     df = pd.read_csv(mpi_path)
     n_before = len(df)
@@ -58,15 +60,21 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     df_clean['region'] = df_clean['region'].replace({'Sðo Paulo': 'São Paulo'})
     df_clean = df_clean.drop(columns=['geo'], errors='ignore')
 
-    # 4. Xác nhận miền giá trị hợp lệ của tọa độ địa lý (vĩ độ [-90, 90], kinh độ [-180, 180])
-    mask_valid_coords = (
-        df_clean['lat'].notna() & df_clean['lon'].notna()
-        & df_clean['lat'].between(-90.0, 90.0)
-        & df_clean['lon'].between(-180.0, 180.0)
+    # 4. Chuẩn hóa an toàn tọa độ ngoài miền địa lý về NaN (ngăn rò rỉ tọa độ sai vào bảng kết quả)
+    invalid_coords = (
+        (df_clean['lat'].notna() & ~df_clean['lat'].between(-90.0, 90.0)) |
+        (df_clean['lon'].notna() & ~df_clean['lon'].between(-180.0, 180.0))
     )
+    n_invalid_coords = invalid_coords.sum()
+    if n_invalid_coords > 0:
+        print(f"[clean_mpi] đặt tọa độ ngoài miền về NaN: {n_invalid_coords:,} dòng")
+        df_clean.loc[invalid_coords, ['lat', 'lon']] = float('nan')
+
+    # 5. Kiểm tra tọa độ hợp lệ
+    mask_valid_coords = df_clean['lat'].notna() & df_clean['lon'].notna()
     n_with_coords = mask_valid_coords.sum()
     n_no_coords = len(df_clean) - n_with_coords
-    print(f"[clean_mpi] kiểm tra tọa độ: {n_with_coords:,} vùng đủ lat/lon hợp lệ ([-90, 90], [-180, 180]) | {n_no_coords:,} vùng thiếu hoặc ngoài miền tọa độ")
+    print(f"[clean_mpi] kiểm tra tọa độ: {n_with_coords:,} vùng đủ lat/lon hợp lệ ([-90, 90], [-180, 180]) | {n_no_coords:,} vùng thiếu tọa độ (chỉ có MPI dạng bảng)")
 
     if require_coords:
         df_clean = df_clean[mask_valid_coords].copy()
