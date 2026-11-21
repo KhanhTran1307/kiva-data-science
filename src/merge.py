@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 
-def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
+def clean_mpi(df: pd.DataFrame, require_coords: bool = False) -> pd.DataFrame:
     """Làm sạch bảng MPI và chuẩn hóa thông tin vị trí vùng nghèo đa chiều.
 
     Quy tắc xử lý:
@@ -31,11 +31,15 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
       Mặc định require_coords=False để bảo toàn toàn bộ các vùng có MPI phục vụ ghép nối dữ liệu bảng.
 
     Tham số:
-        mpi_path: Đường dẫn tới file kiva_mpi_region_locations.csv.
+        df: DataFrame bảng kiva_mpi_region_locations (hoặc đường dẫn Path).
         require_coords: Nếu True, loại bỏ các vùng thiếu tọa độ để phục vụ trực quan hóa bản đồ
             (GIS). Mặc định False để bảo toàn toàn bộ các vùng có MPI cho phép nối bảng.
     """
-    df = pd.read_csv(mpi_path)
+    if isinstance(df, (str, Path)):
+        df = pd.read_csv(df)
+    else:
+        df = df.copy()
+
     n_before = len(df)
 
     # 1. Lọc bản ghi tọa độ giả định không có quốc gia, regex linh hoạt khoảng trắng/số thập phân và kiểm tra miền số
@@ -84,11 +88,14 @@ def clean_mpi(mpi_path: Path, require_coords: bool = False) -> pd.DataFrame:
     return df_clean
 
 
-def clean_theme_ids(theme_ids_path: Path) -> pd.DataFrame:
+def clean_theme_ids(df: pd.DataFrame) -> pd.DataFrame:
     """Chuẩn hóa kiểu dữ liệu và kiểm tra tính duy nhất của khóa bảng loan_theme_ids."""
-    df = pd.read_csv(theme_ids_path)
-    n_total = len(df)
+    if isinstance(df, (str, Path)):
+        df = pd.read_csv(df)
+    else:
+        df = df.copy()
 
+    n_total = len(df)
     n_unique_id = df['id'].nunique()
     print(f"[clean_theme_ids] khóa id: {n_unique_id:,} unique / {n_total:,} total — {'1-1' if n_unique_id == n_total else 'CÓ TRÙNG'}")
 
@@ -98,9 +105,13 @@ def clean_theme_ids(theme_ids_path: Path) -> pd.DataFrame:
     return df
 
 
-def clean_loan_themes_by_region(themes_region_path: Path) -> pd.DataFrame:
+def clean_loan_themes_by_region(df: pd.DataFrame) -> pd.DataFrame:
     """Chuẩn hóa tên vùng, kiểu dữ liệu và cờ phân loại bảng loan_themes_by_region."""
-    df = pd.read_csv(themes_region_path)
+    if isinstance(df, (str, Path)):
+        df = pd.read_csv(df)
+    else:
+        df = df.copy()
+
     df['mpi_region'] = df['mpi_region'].replace({'SÍ\x8do Paulo, Brazil': 'São Paulo, Brazil'})
     df['Partner ID'] = df['Partner ID'].astype('Int64')
     df['forkiva'] = df['forkiva'].map({'Yes': True, 'No': False})
@@ -114,10 +125,15 @@ def clean_loan_themes_by_region(themes_region_path: Path) -> pd.DataFrame:
 
 def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Thực thi pipeline ghép nối toàn diện cho cấp vùng và cấp khoản vay Kiva."""
-    # 1. Làm sạch dữ liệu thành phần
-    mpi_clean = clean_mpi(raw_dir / 'kiva_mpi_region_locations.csv', require_coords=False)
-    theme_ids_clean = clean_theme_ids(raw_dir / 'loan_theme_ids.csv')
-    themes_region_clean = clean_loan_themes_by_region(raw_dir / 'loan_themes_by_region.csv')
+    # 1. Đọc và làm sạch dữ liệu thành phần
+    raw_mpi = pd.read_csv(raw_dir / 'kiva_mpi_region_locations.csv')
+    mpi_clean = clean_mpi(raw_mpi, require_coords=False)
+
+    raw_theme_ids = pd.read_csv(raw_dir / 'loan_theme_ids.csv')
+    theme_ids_clean = clean_theme_ids(raw_theme_ids)
+
+    raw_themes_region = pd.read_csv(raw_dir / 'loan_themes_by_region.csv')
+    themes_region_clean = clean_loan_themes_by_region(raw_themes_region)
 
     # 2. Ghép loan_themes_by_region với MPI qua mpi_region
     mpi_lookup = mpi_clean[['LocationName', 'MPI', 'world_region', 'lat', 'lon']].rename(
@@ -149,9 +165,9 @@ def merge_kiva_pipeline(raw_dir: Path, processed_dir: Path) -> tuple[pd.DataFram
     df_regional = themes_mpi[themes_mpi['MPI'].notna()].copy()
     # Chặn an toàn chia cho 0 khi tính quy mô vốn bình quân
     df_regional['amount_per_loan'] = df_regional['amount'] / df_regional['number'].replace({0: float('nan')})
-    df_regional['is_mpi_regional'] = True
-    if 'geo' in df_regional.columns:
-        df_regional = df_regional.drop(columns=['geo'])
+    # Loại bỏ 5 cột vị trí thô, chuỗi text phi cấu trúc và các cột không mang thông tin phân loại
+    cols_to_drop = ['geocode_old', 'geocode', 'names', 'mpi_geo', 'LocationName', 'geo', 'is_mpi_regional']
+    df_regional = df_regional.drop(columns=[col for col in cols_to_drop if col in df_regional.columns])
     n_regional = len(df_regional)
     print(f"Lọc bảng vùng sạch: trước {n_th_after:,} | sau {n_regional:,} | bỏ {n_th_after - n_regional:,} (loại bỏ các dòng chưa khớp MPI)")
     n_missing_rural_clean = df_regional['rural_pct'].isna().sum()
