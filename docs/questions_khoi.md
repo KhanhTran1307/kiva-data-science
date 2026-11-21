@@ -99,6 +99,8 @@ Chuyển sang cấu trúc khoản vay thay vì tiếp tục phân tích kết qu
 
 ### Trạng thái thực hiện ngày 20/11
 
+**Cập nhật sau khi nhóm fetch PR mới:** đã tạo `integrate_preprocessing` từ `clean_loans`, tích hợp main 3381522 (sửa Khánh) và code Duy ca7642a. Pipeline mặc định chuyển sang nối bộ ba đối tác–chủ đề–vùng của Duy; giữ các hàm sạch chung nhận DataFrame. Kết quả mới: 671.205 khoản vay × 47 cột; 533.462 khoản khớp bộ ba; 459.053 khoản có MPI, bảng vùng 9.671 dòng. Không còn dùng `mpi_mean`/`mpi_median` hay cột nhóm chủ đề cho EDA. Chi tiết giao diện và cách chạy ở README/notebook 02. Các số liệu 43 cột và độ phủ MPI hồ sơ phía dưới là lịch sử của bản trước, không dùng cho phiên bản mới. Cần review nhánh tích hợp trước merge main; không chỉnh nhật ký LLM trong lần tích hợp này.
+
 - Đã triển khai `clean_loans()` và kiểm tra các trường hợp biên lẫn CSV thật.
 - Đã tích hợp nhánh `clean_themes` của Khánh trên `clean_loans`, sửa bước gộp nhãn để giữ chủ đề gốc cho ML; chưa merge vào `main` hay thay nhánh của Khánh.
 - Đã viết bản tích hợp `clean_theme_ids()`, `clean_mpi()`, `build_dataset()` theo kế hoạch nhóm do Duy chưa triển khai (Khôi xác nhận ngày 20/11). Cần Duy đối chiếu phiên bản này, không coi đây là code đã được Duy duyệt.

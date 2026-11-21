@@ -98,7 +98,9 @@ kiva-data-science/
 
 ### Pipeline tiền xử lý
 
-Mở `notebooks/02_preprocessing.ipynb`, chọn kernel môi trường `kiva`, rồi **Restart Kernel → Run All**. Notebook tự đọc bốn CSV, gọi các hàm trong `src/`, kiểm tra bản số phép nối và xuất `data/processed/kiva_merged.csv`. Không cần chạy các notebook khám phá trước; dữ liệu sinh ra không commit vào Git.
+Mở `notebooks/02_preprocessing.ipynb`, chọn kernel môi trường `kiva`, rồi **Restart Kernel → Run All**. Notebook đọc bốn CSV, gọi các hàm sạch chung, kiểm tra phép nối và xuất `data/processed/kiva_merged.csv`, `regional_loans_mpi.csv` cùng báo cáo `merge_coverage.csv`. Không cần chạy notebook khám phá trước; dữ liệu sinh ra không commit vào Git.
+
+Cũng có thể chạy `python -m src.merge` từ thư mục gốc để tạo hai bảng dữ liệu qua cùng các hàm sạch/nối/xuất. Tên file khoản vay chuẩn là `kiva_merged.csv`; không dùng đồng thời tên `kiva_loans_merged.csv` của PR Duy.
 
 Chạy kiểm tra code từ thư mục gốc:
 
@@ -108,9 +110,22 @@ python -m unittest discover -s tests -v
 
 Khi đọc CSV kết quả, dùng `pd.read_csv(path, keep_default_na=False, na_values=[""])` để giữ mã quốc gia `NA` của Namibia; parse lại các cột ngày với UTC và khóa số nguyên nullable nếu cần.
 
-**Trạng thái tích hợp trên `clean_loans`:** hàm bảng vùng được tích hợp từ nhánh Khánh; giữ chủ đề gốc và thêm cột nhóm riêng cho EDA. Các hàm `clean_theme_ids()`, `clean_mpi()` và `build_dataset()` là bản tích hợp theo kế hoạch nhóm do Duy chưa triển khai (Khôi xác nhận ngày 20/11); cần Duy đối chiếu trước khi nhóm merge. `build_dataset()` nhận keyword arguments `loans`, `theme_ids`, `themes_region`, `mpi` là các bảng đã sạch và trả một DataFrame.
+**Trạng thái trên `integrate_preprocessing`:** đã tích hợp main sau PR Khánh (3381522) và nhánh Duy (ca7642a). Bảng vùng giữ nguyên nhãn chủ đề theo bản sửa Khánh, không tạo nhóm hiếm. Các hàm sạch nằm ở `src/cleaning.py`, nhận DataFrame và trả bản sao; chỉ wrapper CLI/notebook đọc file. `clean_mpi(df, require_coords=False)` giữ cả vùng thiếu tọa độ, chỉ lọc tọa độ khi làm GIS.
 
-MPI sau gộp là hồ sơ vùng của cặp đối tác–chủ đề, không phải MPI chính xác của người vay. Cờ `theme_partner_mismatch` chỉ các khoản có mã đối tác khác nhau giữa bảng khoản vay và bảng chủ đề; cần kiểm tra riêng khi phân tích vùng. Không dùng tự động các cột kết quả gọi vốn hoặc đặc trưng vùng tổng hợp làm đầu vào ML lúc đăng bài.
+Giao diện nối/xuất:
+
+| Hàm | Đầu vào | Đầu ra |
+|---|---|---|
+| `build_dataset(*, loans, theme_ids, themes_region, mpi)` | Bốn bảng đã sạch | DataFrame khoản vay, không đọc/ghi file |
+| `build_regional_dataset(*, themes_region, mpi)` | Bảng vùng và MPI đã sạch | Các dòng đối tác–chủ đề–vùng có MPI |
+| `write_datasets(loans, regional, processed_dir)` | Hai bảng kết quả | Hai CSV chuẩn, kiểm tra id/mã quốc gia khi đọc lại |
+| `merge_kiva_pipeline(raw_dir, processed_dir)` | Đường dẫn đầu vào/đầu ra | Chạy đủ bốn hàm sạch, nối, xuất và trả `(loans, regional)` |
+
+Luồng mới nối khoản vay bằng **`partner_id` từ bảng khoản vay + `Loan Theme ID` + `region`**, theo code Duy; kiểm tra thêm quốc gia ở các dòng khớp. `MPI` là giá trị tra theo địa bàn khớp, không phải MPI trung bình của cặp đối tác–chủ đề. Bỏ các cột hồ sơ tổng hợp cũ (`mpi_mean`, `mpi_median`, `region_profile_matched`, các tổng theo cặp), không dùng chúng để điền thiếu cho cột `MPI` mới.
+
+Các cờ cần phân biệt: `theme_id_matched` (khớp id), `region_triplet_matched` (khớp bộ ba), `mpi_matched` (có MPI); `theme_partner_mismatch` (54 khoản khác mã) và `theme_partner_missing_mismatch` (6 khoản chỉ một bảng có mã). Trên dữ liệu hiện tại: giữ 671.205 khoản vay × 47 cột, 533.462 khoản khớp bộ ba, 459.053 khoản có MPI (68,39%), bảng vùng có 9.671 dòng × 24 cột. Khớp tên vùng không phải xác minh độc lập nơi cư trú người vay. Không dùng tự động các cột kết quả gọi vốn hay tổng tiền vùng làm feature ML lúc đăng bài.
+
+Nhánh tích hợp còn cần thành viên review trước merge main. Code của Duy đã nằm trong lịch sử nhánh này; không cần merge PR Duy riêng trước PR tích hợp.
 
 ## Sử dụng LLM
 
