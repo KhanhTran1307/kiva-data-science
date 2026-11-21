@@ -56,10 +56,10 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 | 2 | Khánh | Dự đoán số tiền trung bình mỗi khoản vay của một đối tác mới từ sector, loại chủ đề vay, quốc gia và cờ `forkiva` | ML |
 | 3 | Duy | [Câu hỏi] | Non-ML |
 | 4 | Duy | [Câu hỏi] | ML |
-| 5 | Khôi | Vốn chưa huy động tập trung ở ngành nào: do quy mô vốn yêu cầu hay tỷ lệ thiếu? | Non-ML |
+| 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML |
 | 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML |
 
-Hai vị trí của Khôi là đề xuất để nhóm chốt bộ 6. Câu ứng viên thứ ba đã chốt cá nhân: **khoản vay nông nghiệp có kỳ hạn dài hơn và tỷ lệ trả nợ không theo tháng cao hơn các ngành khác không, khi so trong cùng quốc gia và nhóm quy mô khoản vay?** Cả ba câu, lợi ích và hướng làm nằm trong mục 3.3 notebook 01 và [bản tóm tắt](docs/questions_khoi_summary.md). Theo rubric đã cung cấp: câu vốn thiếu dùng **D3/D4/D6**, câu kỳ hạn dùng **D4/D5**. Nếu chọn cả hai, phần non-ML của Khôi phủ 4 tiêu chí; nếu chỉ chọn một, cần tính độ phủ chung với các câu khác. Mã D mô tả kế hoạch, chưa phải phần phân tích đã thực hiện.
+Khôi đề xuất hai câu hiện tại: câu cơ cấu ngành theo thời gian (non-ML, thiết kế D2–D6) và câu huy động đủ vốn sau 7 ngày (ML). Nội dung hiện hành nằm ở mục 3.3 trong [notebook 01](notebooks/01_collection_exploration.ipynb); hai câu non-ML cũ đã được thay thế. Các tài liệu câu hỏi trong `docs/` lưu đề xuất trước lần cập nhật này. Mã D mô tả kế hoạch, chưa phải kết quả phân tích đã thực hiện.
 
 Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
 
