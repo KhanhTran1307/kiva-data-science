@@ -55,6 +55,10 @@ def clean_themes_region(df):
     # 2. forkiva
     out["forkiva"] = out["forkiva"].map({"Yes": True, "No": False})
 
+    # Bỏ khoảng trắng thừa ở region (56 dòng có dấu cách cuối, ví dụ
+    # "Chiche, El Quiche, Guatemala ") để nối được với kiva_loans.
+    out["region"] = out["region"].str.strip()
+
     # 3. Lỗi encoding
     out["mpi_region"] = fix_mpi_region_names(out["mpi_region"])
     out["name_encoding_error"] = (
