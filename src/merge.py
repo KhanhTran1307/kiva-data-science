@@ -9,6 +9,14 @@ from pathlib import Path
 
 import pandas as pd
 
+from .cleaning import (
+    clean_loans,
+    clean_mpi,
+    clean_theme_ids,
+    clean_themes_region,
+    clean_themes_region as clean_loan_themes_by_region,
+)
+
 
 def _join(left, right, *, name, indicator, **kwargs):
     out = left.merge(right, how="left", sort=False, indicator=indicator, **kwargs)
@@ -131,8 +139,6 @@ def merge_kiva_pipeline(raw_dir, processed_dir):
 
     Trả (loans_merged, regional). Chạy CLI bằng python -m src.merge.
     """
-    from .cleaning import clean_loans, clean_theme_ids, clean_themes_region, clean_mpi
-
     raw_dir = Path(raw_dir)
     def read(name):
         return pd.read_csv(raw_dir / name, keep_default_na=False, na_values=[""])
