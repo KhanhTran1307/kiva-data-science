@@ -52,8 +52,8 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 
 | # | Người sở hữu | Câu hỏi | Loại |
 |---|---|---|---|
-| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có số tiền trung bình mỗi khoản vay thấp hơn không? | Non-ML |
-| 2 | Khánh | Dự đoán số tiền trung bình mỗi khoản vay của một đối tác mới từ sector, loại chủ đề vay, quốc gia và cờ `forkiva` | ML |
+| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có nhận được nhiều khoản vay hơn không? Quan hệ đó còn giữ khi tách theo sector và đổi ngưỡng số vùng không? | Non-ML |
+| 2 | Khánh | Dự đoán số tiền vay của một khoản vay thuộc đối tác mới từ thông tin lúc nộp hồ sơ; thêm MPI của vùng (và cờ MPI ≥ 0,2) có làm sai số giảm không? | ML |
 | 3 | Duy | [Câu hỏi] | Non-ML |
 | 4 | Duy | [Câu hỏi] | ML |
 | 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML |
