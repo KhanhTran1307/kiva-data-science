@@ -11,22 +11,29 @@ import pandas as pd
 SUM_COLUMNS = ["n_high", "s_high", "n_low", "s_low"]
 
 
-def aggregate_by_cluster(df, cluster_col, group_col, flag_col, y_col):
+def aggregate_by_cluster(df, cluster_col, group_col, flag_col, y_col, weight_col=None):
     """Bảng 4 tổng (n_high, s_high, n_low, s_low) cho mỗi cặp (cluster, group).
 
     group_col=None gộp toàn bộ thành một nhóm. Phía "high" là các dòng có flag_col đúng.
+    weight_col=None đếm mỗi dòng bằng 1; khi có weight_col, n = Σ w và s = Σ w·y.
     """
     y = df[y_col].astype(float)
     if y.isna().any() or df[cluster_col].isna().any():
         raise ValueError(f"{y_col} hoặc {cluster_col} có giá trị thiếu")
+    if weight_col is None:
+        w = pd.Series(1.0, index=df.index)
+    else:
+        w = df[weight_col].astype(float)
+        if not np.isfinite(w).all() or (w < 0).any():
+            raise ValueError(f"{weight_col} có giá trị thiếu, vô cực hoặc âm")
     flag = df[flag_col].astype(bool)
     group = df[group_col] if group_col else pd.Series("toàn bộ", index=df.index)
     keys = [df[cluster_col].rename("cluster"), group.rename("group")]
     return pd.DataFrame({
-        "n_high": flag.groupby(keys).sum(),
-        "s_high": y.where(flag, 0.0).groupby(keys).sum(),
-        "n_low": (~flag).groupby(keys).sum(),
-        "s_low": y.where(~flag, 0.0).groupby(keys).sum(),
+        "n_high": w.where(flag, 0.0).groupby(keys).sum(),
+        "s_high": (w * y).where(flag, 0.0).groupby(keys).sum(),
+        "n_low": w.where(~flag, 0.0).groupby(keys).sum(),
+        "s_low": (w * y).where(~flag, 0.0).groupby(keys).sum(),
     })
 
 

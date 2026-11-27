@@ -80,6 +80,25 @@ class StatsUtilsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             aggregate_by_cluster(data, "partner", None, "high", "y")
 
+    def test_unit_weight_col_matches_unweighted(self):
+        data = rows().assign(w=1)
+        for group_col in (None, "country", "partner"):
+            unweighted = aggregate_by_cluster(data, "partner", group_col, "high", "y")
+            unit_weighted = aggregate_by_cluster(data, "partner", group_col, "high", "y", weight_col="w")
+            pd.testing.assert_frame_equal(unit_weighted, unweighted)
+            pd.testing.assert_frame_equal(gap_from_sums(unit_weighted), gap_from_sums(unweighted))
+
+    def test_integer_weights_match_repeated_rows(self):
+        data = rows().assign(w=[3, 1, 2, 4, 1, 2, 3, 5, 1, 2, 3, 2, 1])
+        expanded = data.loc[data.index.repeat(data["w"])].reset_index(drop=True)
+        weights = np.array([[2, 0, 1, 1], [0, 1, 3, 0], [1, 2, 0, 1]])
+        for group_col in (None, "country", "partner"):
+            agg_w = aggregate_by_cluster(data, "partner", group_col, "high", "y", weight_col="w")
+            agg_rep = aggregate_by_cluster(expanded, "partner", group_col, "high", "y")
+            pd.testing.assert_frame_equal(agg_w, agg_rep)
+            pd.testing.assert_frame_equal(gap_from_sums(agg_w), gap_from_sums(agg_rep))
+            pd.testing.assert_frame_equal(gap_from_sums(agg_w, weights), gap_from_sums(agg_rep, weights))
+
 
 if __name__ == "__main__":
     unittest.main()
