@@ -1,10 +1,4 @@
 """Chênh lệch giữa hai phía của một cờ (ví dụ MPI >= 0,20) theo tầng, và bootstrap theo cụm.
-
-Mọi thống kê là tỷ số của các tổng trong từng cặp (cụm, nhóm), nên chỉ cần gộp bảng dòng
-một lần bằng aggregate_by_cluster. Mỗi vòng bootstrap nhân 4 tổng của từng cụm với số lần
-cụm được chọn rồi cộng theo nhóm (np.bincount), trên bảng gộp vài trăm dòng thay vì bảng gốc.
-Không dùng phép nhân ma trận vì BLAS của env kiva trên Windows có thể làm Python sập. Kết quả
-trùng với việc lặp lại các dòng theo số lần chọn cụm (tests/test_stats_utils.py).
 """
 
 import numpy as np
