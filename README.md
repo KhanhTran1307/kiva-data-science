@@ -6,7 +6,7 @@
 
 | Họ tên | MSSV | GitHub |
 |---|---|---|
-| Trần Nguyễn Quốc Khánh | [MSSV] | KhanhTran1307 |
+| Trần Nguyễn Quốc Khánh | 24120192 | KhanhTran1307 |
 | Cáp Hửu Duy | [MSSV] | Huu-Duy |
 | Nguyễn Đức Anh Khôi | 24120076 | Domi1712 |
 
@@ -82,7 +82,7 @@ kiva-data-science/
 │   └── merge.py             # build_dataset(): nhận bốn DataFrame đã sạch
 └── notebooks/
     ├── 01_collection_exploration.ipynb   # 3.1 thu thập, 3.2 khám phá, 3.3 câu hỏi
-    ├── explore_A.ipynb, explore_duy.ipynb, explore_khoi.ipynb   # khám phá từng file, sẽ gộp vào 01
+    ├── explore_A.ipynb, explore_duy.ipynb, explore_khoi.ipynb   # bản khám phá riêng của từng người, đã gộp vào mục 3.2 của 01 (giữ để tham khảo)
     └── 02_preprocessing.ipynb          # làm sạch, nối, kiểm tra và xuất CSV
 ```
 
