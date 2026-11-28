@@ -99,6 +99,13 @@ class StatsUtilsTests(unittest.TestCase):
             pd.testing.assert_frame_equal(gap_from_sums(agg_w), gap_from_sums(agg_rep))
             pd.testing.assert_frame_equal(gap_from_sums(agg_w, weights), gap_from_sums(agg_rep, weights))
 
+    def test_invalid_weight_col_fails(self):
+        for bad_val in (-1.0, np.nan, np.inf):
+            data = rows().assign(w=1.0)
+            data.loc[0, "w"] = bad_val
+            with self.assertRaises(ValueError):
+                aggregate_by_cluster(data, "partner", None, "high", "y", weight_col="w")
+
 
 if __name__ == "__main__":
     unittest.main()
