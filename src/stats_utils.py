@@ -1,8 +1,10 @@
 """Chênh lệch giữa hai phía của một cờ (ví dụ MPI >= 0,20) theo tầng, và bootstrap theo cụm.
 
 Mọi thống kê là tỷ số của các tổng trong từng cặp (cụm, nhóm), nên chỉ cần gộp bảng dòng
-một lần bằng aggregate_by_cluster, rồi tính mẫu gốc và mọi vòng bootstrap trên bảng gộp
-bằng phép cộng theo nhóm trên ma trận số lần chọn. Kết quả trùng với việc lặp lại các dòng theo số lần chọn cụm.
+một lần bằng aggregate_by_cluster. Mỗi vòng bootstrap nhân 4 tổng của từng cụm với số lần
+cụm được chọn rồi cộng theo nhóm (np.bincount), trên bảng gộp vài trăm dòng thay vì bảng gốc.
+Không dùng phép nhân ma trận vì BLAS của env kiva trên Windows có thể làm Python sập. Kết quả
+trùng với việc lặp lại các dòng theo số lần chọn cụm (tests/test_stats_utils.py).
 """
 
 import numpy as np
@@ -52,38 +54,38 @@ def gap_from_sums(agg, weights=None):
     đối tác), cụm chọn k lần được tính là k nhóm trong Δ(u); ngược lại mỗi nhóm tính 1 lần.
     """
     cluster_ids = agg.index.get_level_values("cluster")
-    group_ids = agg.index.get_level_values("group")
     clusters = cluster_ids.unique()
-    w = np.ones((1, len(clusters))) if weights is None else np.asarray(weights, dtype=float)
-    if w.ndim != 2 or w.shape[1] != len(clusters):
-        raise ValueError(f"weights phải có {len(clusters)} cột (số cụm), nhận {w.shape}")
-
-    # Cộng các dòng cùng nhóm bằng reduceat trên dòng đã sắp theo nhóm, không dùng phép nhân
-    # ma trận: BLAS của env kiva trên Windows làm Python sập (0xc06d007f) khi nhân ma trận.
-    row_group, groups = pd.factorize(group_ids)
-    order = np.argsort(row_group, kind="stable")
-    starts = np.searchsorted(row_group[order], np.arange(len(groups)))
+    rounds = np.ones((1, len(clusters))) if weights is None else np.asarray(weights, dtype=float)
+    if rounds.ndim != 2 or rounds.shape[1] != len(clusters):
+        raise ValueError(f"weights phải có {len(clusters)} cột (số cụm), nhận {rounds.shape}")
+    group_ids = agg.index.get_level_values("group")
+    groups_are_clusters = bool((cluster_ids == group_ids).all())
+    # Đổi tên cụm và tên nhóm của từng dòng agg thành số thứ tự 0, 1, 2, ...
+    cluster_code = clusters.get_indexer(cluster_ids)
+    group_code, groups = pd.factorize(group_ids)
+    values = agg[SUM_COLUMNS].to_numpy(float)
 
     def group_sum(x):
-        return np.add.reduceat(x[:, order], starts, axis=1)  # B × số nhóm
+        """Cộng các dòng có cùng nhóm (bincount cộng x theo mã nhóm)."""
+        return np.bincount(group_code, weights=x, minlength=len(groups))
 
-    w_rows = w[:, clusters.get_indexer(cluster_ids)]  # B × số dòng agg
-    n_high, s_high, n_low, s_low = (group_sum(w_rows * agg[c].to_numpy(float)) for c in SUM_COLUMNS)
-
-    valid = (n_high > 0) & (n_low > 0)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        delta = np.where(valid, s_high / n_high - s_low / n_low, 0.0)
-    n = np.where(valid, n_high + n_low, 0.0)
-    groups_are_clusters = bool((cluster_ids == group_ids).all())
-    count = np.where(valid, group_sum(w_rows) if groups_are_clusters else 1.0, 0.0)
-
-    with np.errstate(invalid="ignore", divide="ignore"):
-        out = pd.DataFrame({
-            "delta_w": (n * delta).sum(axis=1) / n.sum(axis=1),
-            "delta_u": (count * delta).sum(axis=1) / count.sum(axis=1),
-            "n_groups": valid.sum(axis=1),
-            "n_loans": n.sum(axis=1),
+    rows = []
+    for times in rounds:  # mỗi dòng của weights là một vòng bootstrap
+        k = times[cluster_code]  # số lần cụm của mỗi dòng được chọn
+        # Cụm được chọn k lần thì 4 tổng của nó được cộng k lần.
+        n_high, s_high, n_low, s_low = (group_sum(k * values[:, j]) for j in range(4))
+        both = (n_high > 0) & (n_low > 0)  # bỏ nhóm thiếu một phía MPI
+        delta = s_high[both] / n_high[both] - s_low[both] / n_low[both]
+        n = n_high[both] + n_low[both]
+        # Tầng trong đối tác: đối tác chọn k lần là k nhóm. Tầng khác: mỗi nhóm tính 1 lần.
+        count = group_sum(k)[both] if groups_are_clusters else np.ones(len(delta))
+        empty = len(delta) == 0
+        rows.append({
+            "delta_w": np.nan if empty else (n * delta).sum() / n.sum(),
+            "delta_u": np.nan if empty else (count * delta).sum() / count.sum(),
+            "n_groups": len(delta),
+            "n_loans": n.sum(),
+            "median": np.nan if empty else np.median(delta),
         })
-    if weights is None:
-        out["median"] = np.median(delta[0][valid[0]]) if valid.any() else np.nan
-    return out
+    out = pd.DataFrame(rows)
+    return out if weights is None else out.drop(columns="median")
