@@ -2,6 +2,8 @@
 
 Đồ án môn Lập trình cho Khoa học Dữ liệu (CSC17104), Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM. Nhóm phân tích dữ liệu cho vay vi mô của Kiva để tìm hiểu vốn vay được phân bổ thế nào giữa các vùng, ngành nghề và nhóm người vay.
 
+- **GitHub Repository:** https://github.com/KhanhTran1307/kiva-data-science
+
 ## Thành viên
 
 | Họ tên | MSSV | GitHub |
