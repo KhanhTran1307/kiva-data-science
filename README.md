@@ -96,6 +96,13 @@ kiva-data-science/
 2. Tải dữ liệu: vào trang Kaggle ở trên, tải file zip và giải nén 4 file CSV vào `data/raw/`.
 3. Chạy các notebook trong `notebooks/` theo thứ tự số ở đầu tên file (01, 02, 03...).
 
+### Hai câu hỏi của Khôi
+
+- [Sector Trends — cơ cấu ngành theo thời gian](notebooks/khoi-q1-sector-trends.ipynb).
+- [Slow Funding — so sánh ngành sau điều chỉnh](notebooks/khoi-q2-slow-funding.ipynb): notebook ML nối tiếp câu cơ cấu ngành, gồm kiểm tra nhãn ngày 7, CV theo thời gian có gap, Dummy/Logistic/CatBoost, đánh giá test 2017 và chuẩn hóa trên tập tham chiếu có chồng lấp. Có bootstrap theo đối tác và kiểm tra độ nhạy với nhãn thiếu, mô hình, phạm vi tham chiếu và mốc 3/7/14 ngày.
+
+Notebook câu 2 đọc trực tiếp `data/raw/kiva_loans.csv` và gọi `clean_loans`; chạy độc lập bằng **Restart Kernel → Run All** trong môi trường có CatBoost (đã bổ sung vào `environment.yml`). Do chưa xác minh snapshot date, mô hình chính chỉ dùng các khoản có thời điểm đủ vốn hợp lệ; kết luận không tự động áp dụng cho toàn bộ khoản vay. Notebook giữ kết quả thực thi và giải thích giới hạn này ngay từ phần mở đầu.
+
 ### Pipeline tiền xử lý
 
 Mở `notebooks/02_preprocessing.ipynb`, chọn kernel môi trường `kiva`, rồi **Restart Kernel → Run All**. Notebook đọc bốn CSV, gọi các hàm sạch chung, kiểm tra phép nối và xuất `data/processed/kiva_merged.csv`, `regional_loans_mpi.csv` cùng báo cáo `merge_coverage.csv`. Không cần chạy notebook khám phá trước; dữ liệu sinh ra không commit vào Git.
