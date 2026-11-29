@@ -50,16 +50,16 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 
 ## Câu hỏi nghiên cứu
 
-| # | Người sở hữu | Câu hỏi | Loại | Notebook |
-|---|---|---|---|---|
-| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có nhận được nhiều khoản vay hơn không? Quan hệ đó còn giữ khi tách theo sector và đổi ngưỡng số vùng không? | Non-ML | [03_question_1](notebooks/03_question_1.ipynb) |
-| 2 | Khánh | Dự đoán số tiền vay của một khoản vay thuộc đối tác mới từ thông tin lúc nộp hồ sơ; thêm MPI của vùng (và cờ MPI ≥ 0,2) có làm sai số giảm không? | ML | [04_question_2](notebooks/04_question_2.ipynb) |
-| 3 | Duy | Vùng nghèo có ít người vay nữ hơn không, và chênh lệch còn giữ khi so trong cùng quốc gia, cùng đối tác không? | Non-ML | [05_question_3](notebooks/05_question_3.ipynb) |
-| 4 | Duy | Ở vùng nghèo, tỷ trọng gói tín dụng chuyên biệt (Agriculture, Water and Sanitation, Rural Inclusion) có cao hơn không, và trong cùng một đối tác tỷ trọng này có tăng khi sang vùng nghèo không? | Non-ML | [06_question_4](notebooks/06_question_4.ipynb) |
-| 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML | [07_question_5](notebooks/07_question_5.ipynb) |
-| 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML | [08_question_6](notebooks/08_question_6.ipynb) |
+| # | Người sở hữu | Câu hỏi | Loại | Tiêu chí | Notebook |
+|---|---|---|---|---|---|
+| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có nhận được nhiều khoản vay hơn không? Quan hệ đó còn giữ khi tách theo sector và đổi ngưỡng số vùng không? | Non-ML | D1, D4, D5, D6 | [03_question_1](notebooks/03_question_1.ipynb) |
+| 2 | Khánh | Dự đoán số tiền vay của một khoản vay thuộc đối tác mới từ thông tin lúc nộp hồ sơ; thêm MPI của vùng (và cờ MPI ≥ 0,2) có làm sai số giảm không? | ML | — | [04_question_2](notebooks/04_question_2.ipynb) |
+| 3 | Duy | Vùng nghèo có ít người vay nữ hơn không, và chênh lệch còn giữ khi so trong cùng quốc gia, cùng đối tác không? | Non-ML | D1, D3, D4, D5 | [05_question_3](notebooks/05_question_3.ipynb) |
+| 4 | Duy | Ở vùng nghèo, tỷ trọng gói tín dụng chuyên biệt (Agriculture, Water and Sanitation, Rural Inclusion) có cao hơn không, và trong cùng một đối tác tỷ trọng này có tăng khi sang vùng nghèo không? | Non-ML | D1, D3, D4, D5 | [06_question_4](notebooks/06_question_4.ipynb) |
+| 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML | D2, D3, D4, D6 | [07_question_5](notebooks/07_question_5.ipynb) |
+| 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML | — | [08_question_6](notebooks/08_question_6.ipynb) |
 
-Vùng nghèo là vùng có MPI ≥ 0,2 (lý do chọn ngưỡng ở mục 2.2 của `04_question_2.ipynb`). Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
+Vùng nghèo là vùng có MPI ≥ 0,2 (lý do chọn ngưỡng ở mục "Quy ước" của `04_question_2.ipynb`). Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
 
 ## Kết quả chính
 

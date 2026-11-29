@@ -108,7 +108,7 @@ def fix_mpi_region_names(s):
 def clean_themes_region(df):
     """Làm sạch loan_themes_by_region.csv.
 
-    Các bước (lý do xem mục 1.3, 4.2 và 7.3 trong explore_khanh.ipynb):
+    Các bước (lý do xem mục 3.2.3 trong 01_collection_exploration.ipynb):
     1. Bỏ các cột thừa hoặc trùng thông tin.
     2. Chuyển forkiva từ Yes/No sang bool.
     3. Sửa khóa mpi_region bị lỗi encoding; đánh dấu tên partner/vùng bị lỗi.
