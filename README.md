@@ -46,26 +46,31 @@ Chi tiết về nguồn, license, cách thu thập và các thiên lệch đã b
 | [Understand poverty to optimize microloans](https://www.kaggle.com/code/gpreda/understand-poverty-to-optimize-microloans) | Gabriel Preda | Bản đồ nhiệt và phân cụm phân bố nghèo đói |
 | [Kiva Data Exploration](https://www.kaggle.com/code/gpreda/kiva-data-exploration) | Gabriel Preda | Trực quan hóa các chỉ số hoạt động của Kiva |
 
-**Điểm khác của nhóm:** các notebook trên chủ yếu mô tả dữ liệu hoặc so sánh MPI giữa các quốc gia. Nhóm so sánh trong cùng một quốc gia và kiểm soát các biến gây nhiễu như sector, quốc gia. Câu hỏi ML chia dữ liệu theo thời gian hoặc theo đối tác để tránh rò rỉ thông tin. [Bổ sung điểm khác của từng câu hỏi khi chốt xong 6 câu.]
+**Điểm khác của nhóm:** các notebook trên chủ yếu mô tả dữ liệu hoặc so sánh MPI *giữa* các quốc gia. Nhóm nối cả bốn bảng ở cấp khoản vay, so sánh các vùng *trong cùng* một quốc gia, kiểm soát các biến gây nhiễu như sector, quốc gia và đối tác, và chia dữ liệu ML theo đối tác (câu 2) hoặc theo thời gian (câu 6) để tránh rò rỉ thông tin.
 
 ## Câu hỏi nghiên cứu
 
-| # | Người sở hữu | Câu hỏi | Loại |
-|---|---|---|---|
-| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có nhận được nhiều khoản vay hơn không? Quan hệ đó còn giữ khi tách theo sector và đổi ngưỡng số vùng không? | Non-ML |
-| 2 | Khánh | Dự đoán số tiền vay của một khoản vay thuộc đối tác mới từ thông tin lúc nộp hồ sơ; thêm MPI của vùng (và cờ MPI ≥ 0,2) có làm sai số giảm không? | ML |
-| 3 | Duy | [Câu hỏi] | Non-ML |
-| 4 | Duy | [Câu hỏi] | ML |
-| 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML |
-| 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML |
+| # | Người sở hữu | Câu hỏi | Loại | Notebook |
+|---|---|---|---|---|
+| 1 | Khánh | Trong cùng một quốc gia, vùng có MPI cao hơn có nhận được nhiều khoản vay hơn không? Quan hệ đó còn giữ khi tách theo sector và đổi ngưỡng số vùng không? | Non-ML | [03_question_1](notebooks/03_question_1.ipynb) |
+| 2 | Khánh | Dự đoán số tiền vay của một khoản vay thuộc đối tác mới từ thông tin lúc nộp hồ sơ; thêm MPI của vùng (và cờ MPI ≥ 0,2) có làm sai số giảm không? | ML | [04_question_2](notebooks/04_question_2.ipynb) |
+| 3 | Duy | Vùng nghèo có ít người vay nữ hơn không, và chênh lệch còn giữ khi so trong cùng quốc gia, cùng đối tác không? | Non-ML | [05_question_3](notebooks/05_question_3.ipynb) |
+| 4 | Duy | Ở vùng nghèo, tỷ trọng gói tín dụng chuyên biệt (Agriculture, Water and Sanitation, Rural Inclusion) có cao hơn không, và trong cùng một đối tác tỷ trọng này có tăng khi sang vùng nghèo không? | Non-ML | [06_question_4](notebooks/06_question_4.ipynb) |
+| 5 | Khôi | Tỷ trọng số khoản vay và vốn yêu cầu theo ngành thay đổi qua các quý do chuyển dịch trong từng quốc gia hay do cơ cấu quốc gia? | Non-ML | [07_question_5](notebooks/07_question_5.ipynb) |
+| 6 | Khôi | Với khoản vay tương đồng về số tiền, quốc gia và thời điểm đăng, ngành nào vẫn có tỷ lệ chưa đủ vốn sau 7 ngày cao hơn? | ML | [08_question_6](notebooks/08_question_6.ipynb) |
 
-Khôi đề xuất hai câu hiện tại: câu cơ cấu ngành theo thời gian (non-ML, thiết kế D2–D6) và câu huy động đủ vốn sau 7 ngày (ML). Nội dung hiện hành nằm ở mục 3.3 trong [notebook 01](notebooks/01_collection_exploration.ipynb); hai câu non-ML cũ đã được thay thế. Các tài liệu câu hỏi trong `docs/` lưu đề xuất trước lần cập nhật này. Mã D mô tả kế hoạch, chưa phải kết quả phân tích đã thực hiện.
-
-Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
+Vùng nghèo là vùng có MPI ≥ 0,2 (lý do chọn ngưỡng ở mục 2.2 của `04_question_2.ipynb`). Mô tả đầy đủ (động lực, tiêu chí D, thiết kế câu ML) nằm ở mục 3.3 trong `notebooks/01_collection_exploration.ipynb`.
 
 ## Kết quả chính
 
-[Điền sau khi phân tích xong: 3–5 phát hiện quan trọng nhất.]
+1. **Không.** Trong cùng một quốc gia, vùng nghèo hơn không nhận nhiều khoản vay hơn: ρ Spearman trung bình −0,056, CI 95% [−0,203; 0,084] trên 25 quốc gia.
+2. Mô hình dự đoán số tiền vay cho đối tác mới tốt hơn baseline (MAE log 0,522 so với 0,749), nhưng **thêm MPI không giúp**, vì 72,9% phương sai của MPI nằm giữa các quốc gia và `country` đã chứa thông tin đó.
+3. Vùng nghèo có tỷ lệ người vay nữ thấp hơn 20,92 điểm (62,53% so với 83,45%), nhưng **phần lớn chênh lệch đến từ đối tác**: trong cùng đối tác, CI của chênh lệch chứa 0.
+4. Tỷ trọng gói tín dụng chuyên biệt ở vùng nghèo cao hơn 9,57 điểm, nhưng trong cùng đối tác chỉ còn +1,52 điểm, CI [−0,40; +4,62] chứa 0.
+5. Cơ cấu ngành có chuyển dịch (Personal Use tăng, Retail và Housing giảm), nhưng một phần do cơ cấu quốc gia: trên 52 quốc gia, mức tăng tỷ trọng số khoản Personal Use giảm từ 4,74 xuống 2,46 điểm sau chuẩn hóa.
+6. Sau điều chỉnh theo số tiền, quốc gia và thời điểm, Retail có xác suất chưa đủ vốn sau 7 ngày cao nhất trong ba ngành so sánh được. CatBoost có Brier 0,2007 trên test 2017, tốt hơn baseline 0,2448.
+
+Phát hiện chung, hạn chế và hướng phát triển nằm trong `notebooks/09_conclusion.ipynb`.
 
 ## Cấu trúc thư mục
 
@@ -74,18 +79,27 @@ kiva-data-science/
 ├── README.md
 ├── environment.yml
 ├── LLM_USAGE.md
+├── slides.pdf               # slide thuyết trình
 ├── data/
 │   ├── raw/                 # 4 file CSV gốc (không commit)
 │   └── processed/           # dữ liệu đã làm sạch (không commit)
 ├── src/
 │   ├── cleaning.py          # các hàm làm sạch dùng chung
-│   └── merge.py             # build_dataset(): nhận bốn DataFrame đã sạch
+│   ├── merge.py             # build_dataset(): nhận bốn DataFrame đã sạch
+│   └── stats_utils.py       # bootstrap theo cụm đối tác (câu 3, 4)
 └── notebooks/
     ├── 01_collection_exploration.ipynb   # 3.1 thu thập, 3.2 khám phá, 3.3 câu hỏi
-    ├── explore_khanh.ipynb, explore_duy.ipynb, explore_khoi.ipynb   # bản khám phá riêng của từng người, đã gộp vào mục 3.2 của 01 (giữ để tham khảo)
-    ├── 02_preprocessing.ipynb          # làm sạch, nối, kiểm tra và xuất CSV
-    └── conclusion.ipynb                # 3.5 tổng kết: phát hiện chính, hạn chế, hướng phát triển, reflection từng người
+    ├── 02_preprocessing.ipynb            # làm sạch, nối, kiểm tra, xuất CSV
+    ├── 03_question_1.ipynb               # 3.4 phân tích câu hỏi 1
+    ├── 04_question_2.ipynb               # 3.4 phân tích câu hỏi 2
+    ├── 05_question_3.ipynb               # 3.4 phân tích câu hỏi 3
+    ├── 06_question_4.ipynb               # 3.4 phân tích câu hỏi 4
+    ├── 07_question_5.ipynb               # 3.4 phân tích câu hỏi 5
+    ├── 08_question_6.ipynb               # 3.4 phân tích câu hỏi 6
+    └── 09_conclusion.ipynb               # 3.5 tổng kết, hạn chế, hướng phát triển, reflection
 ```
+
+Mục 3.2 (khám phá dữ liệu) trong `01_collection_exploration.ipynb` được gộp từ ba notebook khám phá riêng của Khánh, Duy và Khôi. Ba notebook riêng này không nằm trong bài nộp; toàn bộ nội dung cần đọc đã có ở mục 3.2.
 
 ## Cách chạy
 
@@ -95,30 +109,21 @@ kiva-data-science/
    conda activate kiva
    ```
 2. Tải dữ liệu: vào trang Kaggle ở trên, tải file zip và giải nén 4 file CSV vào `data/raw/`.
-3. Chạy các notebook trong `notebooks/` theo thứ tự số ở đầu tên file (01, 02, 03...).
+3. Chạy các notebook theo thứ tự, mỗi notebook bằng **Restart Kernel → Run All** với kernel môi trường `kiva`:
+   1. `01_collection_exploration.ipynb`
+   2. `02_preprocessing.ipynb`: tạo `data/processed/kiva_merged.csv` mà câu 2 và câu 3 cần.
+   3. `03_question_1.ipynb` đến `08_question_6.ipynb`. Câu 1 và câu 4 đọc `data/raw/` và gọi hàm trong `src/`; câu 5 và câu 6 đọc trực tiếp `data/raw/kiva_loans.csv`; câu 6 cần CatBoost (đã có trong `environment.yml`).
+   4. `09_conclusion.ipynb`
 
-### Hai câu hỏi của Khôi
-
-- [Sector Trends — cơ cấu ngành theo thời gian](notebooks/khoi-q1-sector-trends.ipynb).
-- [Slow Funding — so sánh ngành sau điều chỉnh](notebooks/khoi-q2-slow-funding.ipynb): notebook ML nối tiếp câu cơ cấu ngành, gồm kiểm tra nhãn ngày 7, CV theo thời gian có gap, Dummy/Logistic/CatBoost, đánh giá test 2017 và chuẩn hóa trên tập tham chiếu có chồng lấp. Có bootstrap theo đối tác và kiểm tra độ nhạy với nhãn thiếu, mô hình, phạm vi tham chiếu và mốc 3/7/14 ngày.
-
-Notebook câu 2 đọc trực tiếp `data/raw/kiva_loans.csv` và gọi `clean_loans`; chạy độc lập bằng **Restart Kernel → Run All** trong môi trường có CatBoost (đã bổ sung vào `environment.yml`). Do chưa xác minh snapshot date, mô hình chính chỉ dùng các khoản có thời điểm đủ vốn hợp lệ; kết luận không tự động áp dụng cho toàn bộ khoản vay. Notebook giữ kết quả thực thi và giải thích giới hạn này ngay từ phần mở đầu.
+Câu 6 chưa xác minh được snapshot date, nên mô hình chính chỉ dùng các khoản có thời điểm đủ vốn hợp lệ; kết luận không tự động áp dụng cho toàn bộ khoản vay. Notebook giải thích giới hạn này ngay từ phần mở đầu.
 
 ### Pipeline tiền xử lý
 
-Mở `notebooks/02_preprocessing.ipynb`, chọn kernel môi trường `kiva`, rồi **Restart Kernel → Run All**. Notebook đọc bốn CSV, gọi các hàm sạch chung, kiểm tra phép nối và xuất `data/processed/kiva_merged.csv`, `regional_loans_mpi.csv` cùng báo cáo `merge_coverage.csv`. Không cần chạy notebook khám phá trước; dữ liệu sinh ra không commit vào Git.
-
-Cũng có thể chạy `python -m src.merge` từ thư mục gốc để tạo hai bảng dữ liệu qua cùng các hàm sạch/nối/xuất. Tên file khoản vay chuẩn là `kiva_merged.csv`; không dùng đồng thời tên `kiva_loans_merged.csv` của PR Duy.
-
-Chạy kiểm tra code từ thư mục gốc:
-
-```bash
-python -m unittest discover -s tests -v
-```
+`02_preprocessing.ipynb` đọc bốn CSV, gọi các hàm sạch chung, kiểm tra phép nối và xuất `data/processed/kiva_merged.csv`, `regional_loans_mpi.csv` cùng báo cáo `merge_coverage.csv`. Không cần chạy notebook khám phá trước; dữ liệu sinh ra không commit vào Git. Cũng có thể chạy `python -m src.merge` từ thư mục gốc để tạo hai bảng dữ liệu qua cùng các hàm sạch, nối và xuất.
 
 Khi đọc CSV kết quả, dùng `pd.read_csv(path, keep_default_na=False, na_values=[""])` để giữ mã quốc gia `NA` của Namibia; parse lại các cột ngày với UTC và khóa số nguyên nullable nếu cần.
 
-**Trạng thái trên `integrate_preprocessing`:** đã tích hợp main sau PR Khánh (3381522) và nhánh Duy (ca7642a). Bảng vùng giữ nguyên nhãn chủ đề theo bản sửa Khánh, không tạo nhóm hiếm. Các hàm sạch nằm ở `src/cleaning.py`, nhận DataFrame và trả bản sao; chỉ wrapper CLI/notebook đọc file. `clean_mpi(df, require_coords=False)` giữ cả vùng thiếu tọa độ, chỉ lọc tọa độ khi làm GIS.
+Các hàm sạch nằm ở `src/cleaning.py`, nhận DataFrame và trả bản sao; chỉ wrapper CLI/notebook đọc file. Bảng vùng giữ nguyên nhãn chủ đề, không tạo nhóm hiếm. `clean_mpi(df, require_coords=False)` giữ cả vùng thiếu tọa độ, chỉ lọc tọa độ khi làm GIS.
 
 Giao diện nối/xuất:
 
@@ -129,11 +134,9 @@ Giao diện nối/xuất:
 | `write_datasets(loans, regional, processed_dir)` | Hai bảng kết quả | Hai CSV chuẩn, kiểm tra id/mã quốc gia khi đọc lại |
 | `merge_kiva_pipeline(raw_dir, processed_dir)` | Đường dẫn đầu vào/đầu ra | Chạy đủ bốn hàm sạch, nối, xuất và trả `(loans, regional)` |
 
-Luồng mới nối khoản vay bằng **`partner_id` từ bảng khoản vay + `Loan Theme ID` + `region`**, theo code Duy; kiểm tra thêm quốc gia ở các dòng khớp. `MPI` là giá trị tra theo địa bàn khớp, không phải MPI trung bình của cặp đối tác–chủ đề. Bỏ các cột hồ sơ tổng hợp cũ (`mpi_mean`, `mpi_median`, `region_profile_matched`, các tổng theo cặp), không dùng chúng để điền thiếu cho cột `MPI` mới.
+Khoản vay được nối bằng **`partner_id` từ bảng khoản vay + `Loan Theme ID` + `region`**, có kiểm tra thêm quốc gia ở các dòng khớp. `MPI` là giá trị tra theo địa bàn khớp, không phải MPI trung bình của cặp đối tác–chủ đề.
 
 Các cờ cần phân biệt: `theme_id_matched` (khớp id), `region_triplet_matched` (khớp bộ ba), `mpi_matched` (có MPI); `theme_partner_mismatch` (54 khoản khác mã) và `theme_partner_missing_mismatch` (6 khoản chỉ một bảng có mã). Trên dữ liệu hiện tại: giữ 671.205 khoản vay × 47 cột, 533.462 khoản khớp bộ ba, 459.053 khoản có MPI (68,39%), bảng vùng có 9.671 dòng × 24 cột. Khớp tên vùng không phải xác minh độc lập nơi cư trú người vay. Không dùng tự động các cột kết quả gọi vốn hay tổng tiền vùng làm feature ML lúc đăng bài.
-
-Nhánh tích hợp còn cần thành viên review trước merge main. Code của Duy đã nằm trong lịch sử nhánh này; không cần merge PR Duy riêng trước PR tích hợp.
 
 ## Sử dụng LLM
 
