@@ -83,7 +83,8 @@ kiva-data-science/
 └── notebooks/
     ├── 01_collection_exploration.ipynb   # 3.1 thu thập, 3.2 khám phá, 3.3 câu hỏi
     ├── explore_A.ipynb, explore_duy.ipynb, explore_khoi.ipynb   # bản khám phá riêng của từng người, đã gộp vào mục 3.2 của 01 (giữ để tham khảo)
-    └── 02_preprocessing.ipynb          # làm sạch, nối, kiểm tra và xuất CSV
+    ├── 02_preprocessing.ipynb          # làm sạch, nối, kiểm tra và xuất CSV
+    └── conclusion.ipynb                # 3.5 tổng kết: phát hiện chính, hạn chế, hướng phát triển, reflection từng người
 ```
 
 ## Cách chạy
