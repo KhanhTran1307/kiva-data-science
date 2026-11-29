@@ -7,7 +7,7 @@
 | Họ tên | MSSV | GitHub |
 |---|---|---|
 | Trần Nguyễn Quốc Khánh | 24120192 | KhanhTran1307 |
-| Cáp Hửu Duy | [MSSV] | Huu-Duy |
+| Cáp Hửu Duy | 24120177 | Huu-Duy |
 | Nguyễn Đức Anh Khôi | 24120076 | Domi1712 |
 
 ## Phân công
